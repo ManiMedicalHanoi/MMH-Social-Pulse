@@ -16,18 +16,26 @@ const P = [
   [DENT, 12, 10, 'kh', 'text', null, null, 'Thông báo lịch nghỉ Tết Dương lịch 2027 của MANI Medical Hanoi.', 820, 22, 2, 1, 3, 0, null],
   [OPH, 15, 9, 'ev', 'video', 'wk2', null, 'Webinar: Kỹ thuật khâu giác mạc với chỉ khâu nhãn khoa MANI.', 3420, 133, 19, 26, 150, 2400, null]
 ];
-function boot() {
+function boot(q) {
+  q = q || {}; const T = day(d(0));
   const posts = P.map((r, i) => ({ id: r[0] + '_' + (1000 + i), pg: r[0], d: d(r[1], r[2]), t: r[4], m: r[7], u: 'https://www.facebook.com/',
     v: r[8], im: Math.round(r[8] * 1.4), re: r[9], co: r[10], sh: r[11], cl: r[12], vv: r[13], cs: [r[10], i % 3, 0, 2], g: r[3],
     md: { p: r[5] ? I(r[5]) : '', t: r[4], v: r[4] === 'video' ? 'V' + i : '', im: (r[6] || []).map(I) }, ad: r[14] }));
   const page = []; const ads = []; const br = [];
-  for (let k = 89; k >= 0; k--) { const t = day(d(k));
+  for (let k = 470; k >= 0; k--) { const t = day(d(k));
     page.push([t, DENT, 12450 - k * 3, 6 + (k * 7) % 11, (k * 3) % 4, 2600 + ((k * 37) % 900), 1800 + ((k * 53) % 700), 120 + ((k * 29) % 80)]);
     page.push([t, OPH, 6320 - k, 3 + (k * 5) % 7, (k * 2) % 3, 1300 + ((k * 31) % 500), 900 + ((k * 17) % 400), 60 + ((k * 13) % 40)]);
-    if (k < 40) { ads.push([t, '815578757969266', 'c1', 'Workshop JIZAI 12/2026', 60000 + (k % 5) * 9000, 'VND', 300, 520, 1.7, 14, 14, 'link_click', '']);
+    if (k < 400 && k % 3 !== 1) { ads.push([t, '815578757969266', 'c1', 'Workshop JIZAI 12/2026', 60000 + (k % 5) * 9000, 'VND', 300, 520, 1.7, 14, 14, 'link_click', '']);
       ads.push([t, '1434513577751743', 'c2', 'DIA-BURS Q4', 40000 + (k % 3) * 5000, 'VND', 260, 900, 3.4, 9, 9, 'link_click', k % 4 ? '' : 'Tần suất > 3']); } }
-  [['25-34 · female', 52000], ['25-34 · male', 41000], ['35-44 · female', 30000], ['35-44 · male', 26000], ['18-24 · female', 12000], ['45-54 · male', 8000]].forEach(([v, im]) => br.push(['Tuổi · Giới', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02]));
-  [['Hanoi', 61000], ['Ho Chi Minh City', 48000], ['Da Nang', 15000], ['Hai Phong', 9000], ['Can Tho', 7000]].forEach(([v, im]) => br.push(['Tỉnh', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02]));
-  return { ok: true, v: '0.2', at: d(0, 10).replace(' ', ' '), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts, ads, br, admin: true, warn: [] };
+  const extra = ['Chương trình ưu đãi trâm máy JIZAI quý 1', 'Hội nghị răng hàm mặt toàn quốc', 'Giới thiệu chỉ khâu nhãn khoa MANI', 'Khoá học nội nha nâng cao', 'Chúc mừng năm mới'];
+  for (let k = 0; k < 40; k++) { const off = 95 + k * 9, g = ['sp', 'ev', 'sp', 'ev', 'kh'][k % 5];
+    posts.push({ id: (k % 2 ? OPH : DENT) + '_' + (2000 + k), pg: k % 2 ? OPH : DENT, d: d(off, 9 + k % 8), t: 'photo', m: extra[k % 5] + ' (bài cũ ' + (k + 1) + ')', u: 'https://www.facebook.com/',
+      v: 900 + (k * 137) % 2400, im: 1300 + (k * 173) % 3000, re: 30 + (k * 7) % 120, co: k % 9, sh: k % 6, cl: 20 + k, vv: 0, cs: null, g, md: { p: I(['pr1', 'pr2', 'ev1', 'oph1', 'kh1'][k % 5]), t: 'photo', v: '', im: [] }, ad: k % 7 ? null : { sp: 400000, re: 1500, im: 2100, cl: 30, n: 30, c: 'Chiến dịch cũ ' + k } }); }
+  const ps = posts.filter((p) => (!q.from || p.d.slice(0, 10) >= q.from) && (!q.to || p.d.slice(0, 10) <= q.to));
+  [['25-34 · female', 52000], ['25-34 · male', 41000], ['35-44 · female', 30000], ['35-44 · male', 26000], ['18-24 · female', 12000], ['45-54 · male', 8000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tuổi · Giới', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
+  [['Hanoi', 61000], ['Ho Chi Minh City', 48000], ['Da Nang', 15000], ['Hai Phong', 9000], ['Can Tho', 7000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tỉnh', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
+  const from = q.from || day(d(89)), to = q.to || T;
+  return { ok: true, v: '0.3', at: d(0, 10), from, to, min: day(d(470)), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts: ps, ads, br, admin: true, warn: [] };
 }
-module.exports = { boot };
+function media(ids) { const o = {}; String(ids || '').split(',').forEach((id) => { if (id) o[id] = { p: I('al4'), t: 'photo', v: '', im: [] }; }); return { ok: true, md: o }; }
+module.exports = { boot, media };

@@ -43,6 +43,8 @@ var IC = {
   share: '<path d="M14 5l6 6-6 6M20 11H9a5 5 0 0 0-5 5v2"/>',
   click: '<path d="M9 3v3M3 9h3M5 5l2 2M12 12l8 3-3.5 1.5L15 20z"/>',
   play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
@@ -147,18 +149,41 @@ function lgVerify() {
 
 /* ═════════ dữ liệu + bộ lọc ═════════ */
 var D = null, LOADING = false;
-var U = Object.assign({ view: "feed", page: "all", g: "all", ad: "all", days: 28, sort: "new", q: "" }, ls(LS_UI) || {});
+var U = Object.assign({ view: "feed", page: "all", g: "all", ad: "all", rk: "", from: "", to: "", sort: "new", q: "" }, ls(LS_UI) || {});
+if (!U.rk) U.rk = U.days ? String(U.days) : "28";
 U.q = "";
-function saveUI() { ls(LS_UI, { view: U.view, page: U.page, g: U.g, ad: U.ad, days: U.days, sort: U.sort }); }
+function saveUI() { ls(LS_UI, { view: U.view, page: U.page, g: U.g, ad: U.ad, rk: U.rk, from: U.from, to: U.to, sort: U.sort }); }
 function pageName(id) { return (D && D.pages && D.pages[id]) || (id === DENT ? "MANI Dental" : "MANI Ophthalmic"); }
 function pageCls(id) { return id === DENT ? "dent" : "oph"; }
-function since() { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - U.days + 1); return dayStr(d); }
+/* ═════════ khoảng thời gian (v1.2) ═════════ */
+function addD(s, n) { var d = pd(s); d.setDate(d.getDate() + n); return dayStr(d); }
+function dmy(s) { var d = pd(s); return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear(); }
+function fyOf(s) { var d = pd(s); return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; }   // FY bắt đầu tháng 9; FY68 = 09/2026 - 08/2027
+function fyName(y) { return "FY" + (y - 1958); }
+var QK = [["7", "7 ngày qua"], ["28", "28 ngày qua"], ["90", "90 ngày qua"], ["m0", "Tháng này"], ["m1", "Tháng trước"], ["q0", "Quý này"], ["fy0", "FY này"], ["fy1", "FY trước"], ["365", "12 tháng qua"], ["all", "Toàn bộ dữ liệu"]];
+function rangeOf(rk) {
+  var t = dayStr(new Date()), d = new Date(), y = d.getFullYear(), m = d.getMonth(), f, to = t, lb, x;
+  if (/^\d+$/.test(rk)) { f = addD(t, -(+rk) + 1); lb = rk === "365" ? "12 tháng qua" : rk + " ngày qua"; }
+  else if (rk === "m0") { f = y + "-" + p2(m + 1) + "-01"; lb = "Tháng " + (m + 1) + "/" + y; }
+  else if (rk === "m1") { x = new Date(y, m - 1, 1); f = dayStr(x); to = addD(y + "-" + p2(m + 1) + "-01", -1); lb = "Tháng " + (x.getMonth() + 1) + "/" + x.getFullYear(); }
+  else if (/^ym:/.test(rk)) { x = rk.slice(3); f = x + "-01"; to = addD(dayStr(new Date(+x.slice(0, 4), +x.slice(5, 7), 1)), -1); if (to > t) to = t; lb = "Tháng " + (+x.slice(5, 7)) + "/" + x.slice(0, 4); }
+  else if (rk === "q0") { var qm = Math.floor(m / 3) * 3; f = y + "-" + p2(qm + 1) + "-01"; lb = "Quý " + (qm / 3 + 1) + "/" + y; }
+  else if (/^fy/.test(rk)) { var fy = /^fy:/.test(rk) ? +rk.slice(3) : fyOf(t) - (+rk.slice(2) || 0); f = fy + "-09-01"; to = addD((fy + 1) + "-09-01", -1); if (to > t) to = t; lb = fyName(fy) + " (09/" + fy + " - 08/" + (fy + 1) + ")"; }
+  else if (rk === "all") { f = (D && D.min) || addD(t, -89); lb = "Toàn bộ từ " + dmy(f); }
+  else if (rk === "c" && U.from && U.to) { f = U.from; to = U.to; lb = dmy(f) + " - " + dmy(to); }
+  else return rangeOf("28");
+  var n = Math.round((pd(to) - pd(f)) / 864e5) + 1;
+  return { from: f, to: to, label: lb, n: n, pf: addD(f, -n), pt: addD(f, -1), yf: addD(f, -364), yt: addD(to, -364) };
+}
+function RG() { return rangeOf(U.rk); }
+function since() { return RG().from; }
+function inR(day, r) { r = r || RG(); return day >= r.from && day <= r.to; }
 function reach(p) { return num(p.v) || num(p.im); }
 function eng(p) { return num(p.re) + num(p.co) + num(p.sh); }
 function postsIn(opt) {
-  opt = opt || {}; var from = since();
+  opt = opt || {}; var r = RG();
   return (D && D.posts || []).filter(function (p) {
-    if (String(p.d).slice(0, 10) < from) return false;
+    if (!inR(String(p.d).slice(0, 10), r)) return false;
     if (U.page !== "all" && p.pg !== U.page) return false;
     if (!opt.allG && U.g !== "all" && p.g !== U.g) return false;
     if (!opt.allAd && U.ad !== "all" && (U.ad === "yes") !== !!p.ad) return false;
@@ -171,12 +196,16 @@ function groupAvg() { var all = postsIn({ allG: true, allAd: true, noQ: true }),
   ["sp", "ev", "kh"].forEach(function (g) { var a = all.filter(function (p) { return p.g === g; }); o[g] = { n: a.length, reach: avgBy(a, reach), eng: avgBy(a, eng) }; });
   return o; }
 
+function covered() { var r = RG(); return D && D.from && D.to && r.from >= D.from && r.to <= D.to; }
 function load(fresh) {
   if (LOADING) return; LOADING = true; spin(true);
-  api("spBoot", fresh ? { fresh: 1 } : {}).then(function (d) {
+  var r = RG(), t = dayStr(new Date()), d90 = addD(t, -89);
+  var p = r.to < d90 ? { from: r.from, to: r.to } : { from: r.from < d90 ? r.from : d90, to: t };   // luôn lấy đủ 90 ngày gần nhất khi khoảng chạm hiện tại
+  if (fresh) p.fresh = 1;
+  api("spBoot", p).then(function (d) {
     LOADING = false; spin(false);
     if (!d || !d.ok) { toast((d && d.error) || "Chưa đọc được dữ liệu."); if (!D) $("main").innerHTML = '<div class="empty">' + esc((d && d.error) || "Chưa đọc được dữ liệu.") + "</div>"; return; }
-    D = d; ls(LS_BOOT, { at: Date.now(), d: d }); render();
+    D = d; if (d.from === addD(dayStr(new Date()), -89)) ls(LS_BOOT, { at: Date.now(), d: d }); render();
   }, function (e) { LOADING = false; spin(false); if (auth()) { toast("Không tải được dữ liệu: " + e.message); if (!D) $("main").innerHTML = '<div class="empty">Không tải được dữ liệu (' + esc(e.message) + ').<br><br><button class="btn" id="retry">Thử lại</button></div>'; var r = $("retry"); if (r) r.onclick = function () { load(true); }; } });
 }
 function spin(on) { var s = $("sync"); s.hidden = false; s.textContent = on ? "Đang cập nhật…" : (D ? "Cập nhật " + String(D.at || "").slice(11, 16) : ""); }
@@ -185,6 +214,8 @@ function spin(on) { var s = $("sync"); s.hidden = false; s.textContent = on ? "�
 function setView(v) { U.view = v; saveUI(); document.querySelectorAll("[data-v]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); render(); window.scrollTo(0, 0); }
 function render() {
   if (!D) { $("main").innerHTML = '<div class="skel"></div><div class="skel"></div>'; return; }
+  if (!covered() && !LOADING) load(false);
+  setTimeout(freshMedia, 50);
   if (U.view === "perf") return renderPerf();
   if (U.view === "ads") return renderAds();
   renderFeed();
@@ -198,7 +229,7 @@ function warnBox() {
 function filterBar(withSort) {
   var pages = Object.keys(D.pages || {});
   var h = '<div class="fbar"><div class="seg">' + segBtn("page", "all", "Cả 2 trang") + pages.map(function (id) { return segBtn("page", id, pageName(id).replace("MANI ", "")); }).join("") + "</div>" +
-    '<div class="seg">' + [7, 28, 90].map(function (n) { return segBtn("days", n, n + " ngày"); }).join("") + "</div>";
+    rangeBtn();
   if (withSort) h += '<div class="search">' + ic("search", 15) + '<input id="q" type="search" placeholder="Tìm trong nội dung bài" value="' + esc(U.q) + '"></div>';
   h += "</div>";
   if (withSort) {
@@ -212,8 +243,9 @@ function segBtn(k, v, t) { return '<button data-k="' + k + '" data-val="' + v + 
 function chip(k, v, t, col) { return '<button class="chip' + (String(U[k]) === String(v) ? " on" : "") + '" data-k="' + k + '" data-val="' + v + '">' + (col ? '<i class="dot" style="background:' + col + '"></i>' : "") + esc(t) + "</button>"; }
 function wireFilters() {
   document.querySelectorAll("#main [data-k]").forEach(function (b) {
-    b.onclick = function () { var k = b.getAttribute("data-k"), v = b.getAttribute("data-val"); U[k] = k === "days" ? +v : v; saveUI(); render(); };
+    b.onclick = function () { var k = b.getAttribute("data-k"), v = b.getAttribute("data-val"); U[k] = v; saveUI(); render(); };
   });
+  var rb = $("rbtn"); if (rb) rb.onclick = openRange;
   var q = $("q"); if (q) q.oninput = function () { U.q = q.value; clearTimeout(q._t); q._t = setTimeout(function () { var y = window.scrollY; renderFeed(true); window.scrollTo(0, y); }, 250); };
   var s = $("sort"); if (s) { s.value = U.sort; s.onchange = function () { U.sort = s.value; saveUI(); render(); }; }
 }
@@ -228,7 +260,7 @@ function renderFeed(keepInput) {
   if (keepInput && $("feedList")) { $("feedList").innerHTML = feedHTML(list, GA); $("rail").innerHTML = railHTML(GA); wirePosts(); return; }
   var top = postsIn({ allG: true, allAd: true, noQ: true }).slice().sort(function (a, b) { return reach(b) - reach(a); }).slice(0, 8);
   var h = warnBox() + filterBar(true) +
-    '<div class="cols"><section>' + (top.length ? '<h3>Nổi bật ' + U.days + " ngày qua</h3>" + '<div class="hl">' + top.map(function (p, i) {
+    '<div class="cols"><section>' + (top.length ? "<h3>Nổi bật · " + esc(RG().label) + "</h3>" + '<div class="hl">' + top.map(function (p, i) {
       var img = p.md && (p.md.p || (p.md.im || [])[0]);
       return '<button class="hi" data-open="' + esc(p.id) + '">' + (img ? '<img loading="lazy" src="' + esc(img) + '" alt="">' : '<div class="txt">' + esc(String(p.m).slice(0, 120)) + "</div>") +
         '<span class="rk">#' + (i + 1) + '</span><div class="ov"><b>' + nk(reach(p)) + "</b><span>người xem · " + ddmm(p.d) + "</span></div></button>";
@@ -286,7 +318,7 @@ function postHTML(p, GA) {
 function railHTML(GA) {
   var all = postsIn({ allG: true, allAd: true, noQ: true });
   var adP = all.filter(function (p) { return p.ad; });
-  var h = '<div class="card pad"><h3>' + U.days + " ngày qua</h3>" + '<div class="rows">' +
+  var h = '<div class="card pad"><h3>' + esc(RG().label) + "</h3>" + '<div class="rows">' +
     rw("Bài đăng", n0(all.length)) + rw("Người xem (cộng các bài)", nk(all.reduce(function (s, p) { return s + reach(p); }, 0))) +
     rw("Tương tác", nk(all.reduce(function (s, p) { return s + eng(p); }, 0))) + rw("Bài có quảng cáo", adP.length + " / " + all.length) +
     rw("Chi phí quảng cáo theo bài", money(adP.reduce(function (s, p) { return s + num(p.ad.sp); }, 0))) + "</div></div>";
@@ -347,27 +379,31 @@ function drawViewer() {
 function vg(v, t) { return "<div><b>" + v + "</b><span>" + esc(t) + "</span></div>"; }
 
 /* ═════════ HIỆU QUẢ ═════════ */
-function pageRows() { var from = since(); return (D.page || []).filter(function (r) { return r[0] >= from && (U.page === "all" || r[1] === U.page); }); }
-function prevPageRows() { var a = new Date(since()); var b = new Date(a); b.setDate(b.getDate() - U.days); var f = dayStr(b), t = dayStr(a);
-  return (D.page || []).filter(function (r) { return r[0] >= f && r[0] < t && (U.page === "all" || r[1] === U.page); }); }
+function rowsBetween(f, t) { return (D.page || []).filter(function (r) { return r[0] >= f && r[0] <= t && (U.page === "all" || r[1] === U.page); }); }
+function pageRows() { var r = RG(); return rowsBetween(r.from, r.to); }
+function prevPageRows() { var r = RG(); return rowsBetween(r.pf, r.pt); }
+function yearPageRows() { var r = RG(); return rowsBetween(r.yf, r.yt); }
+function covers(rows, f, t) { var n = Math.round((pd(t) - pd(f)) / 864e5) + 1, s = {}; rows.forEach(function (x) { s[x[0]] = 1; }); return Object.keys(s).length >= n * 0.8; }
 function sumCol(rows, i) { return rows.reduce(function (s, r) { return s + num(r[i]); }, 0); }
-function delta(a, b) { if (!b) return ""; var d = (a - b) * 100 / b; return '<em class="' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "+" : "") + Math.round(d) + "% so với " + U.days + " ngày trước</em>"; }
+function delta(a, b, lb) { if (!b) return ""; var d = (a - b) * 100 / b; return '<em class="' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "+" : "") + Math.round(d) + "% " + (lb || "so với kỳ trước") + "</em>"; }
 function renderPerf() {
-  var R = pageRows(), P = prevPageRows(), posts = postsIn({ allG: true, allAd: true, noQ: true });
+  var rg = RG(), R = pageRows(), P0 = prevPageRows(), Y0 = yearPageRows(), posts = postsIn({ allG: true, allAd: true, noQ: true });
+  var P = covers(P0, rg.pf, rg.pt) ? P0 : [], Y = covers(Y0, rg.yf, rg.yt) ? Y0 : [];
+  function dd(i) { return delta(sumCol(R, i), sumCol(P, i)) + delta(sumCol(R, i), sumCol(Y, i), "so với cùng kỳ năm trước"); }
   var fol = 0; Object.keys(D.fol || {}).forEach(function (id) { if (U.page === "all" || id === U.page) fol += num(D.fol[id]); });
   var kp = [
     ["Người theo dõi", n0(fol), ""],
-    ["Theo dõi mới", n0(sumCol(R, 3)), delta(sumCol(R, 3), sumCol(P, 3))],
-    ["Người xem trang", nk(sumCol(R, 6)), delta(sumCol(R, 6), sumCol(P, 6))],
-    ["Lượt xem", nk(sumCol(R, 5)), delta(sumCol(R, 5), sumCol(P, 5))],
-    ["Tương tác", nk(sumCol(R, 7)), delta(sumCol(R, 7), sumCol(P, 7))],
+    ["Theo dõi mới", n0(sumCol(R, 3)), dd(3)],
+    ["Người xem trang", nk(sumCol(R, 6)), dd(6)],
+    ["Lượt xem", nk(sumCol(R, 5)), dd(5)],
+    ["Tương tác", nk(sumCol(R, 7)), dd(7)],
     ["Bài đăng", n0(posts.length), ""]
   ];
   var h = warnBox() + filterBar(false) + '<div class="kpis">' + kp.map(function (k) { return '<div class="kpi"><span>' + k[0] + "</span><b>" + k[1] + "</b>" + k[2] + "</div>"; }).join("") + "</div>";
   // biểu đồ theo ngày
   var days = {}; R.forEach(function (r) { var d = days[r[0]] || (days[r[0]] = [0, 0, 0]); d[0] += num(r[6]); d[1] += num(r[7]); d[2] += num(r[3]); });
-  var keys = Object.keys(days).sort();
-  h += '<div class="card pad" style="margin-bottom:16px"><h3>Người xem và tương tác theo ngày</h3>' + lineChart(keys, [keys.map(function (k) { return days[k][0]; }), keys.map(function (k) { return days[k][1]; })], ["#5A84A6", "#A8641A"]) +
+  var B = bucket(days, rg), keys = B.keys;
+  h += '<div class="card pad" style="margin-bottom:16px"><h3>Người xem và tương tác theo ' + B.unit + "</h3>" + lineChart(keys, [keys.map(function (k) { return B.v[k][0]; }), keys.map(function (k) { return B.v[k][1]; })], ["#5A84A6", "#A8641A"], B.fmt) +
     '<div class="legend"><span><i style="background:#5A84A6"></i>Người xem trang</span><span><i style="background:#A8641A"></i>Tương tác</span></div></div>';
   // so sánh nhóm
   h += "<h3>Sản phẩm · Sự kiện & đào tạo · Khác</h3><div class=\"groups\">" + ["sp", "ev", "kh"].map(function (g) {
@@ -395,46 +431,58 @@ function renderPerf() {
   $("main").innerHTML = h; wireFilters(); wirePosts();
 }
 function miniImg(p) { var s = p.md && (p.md.p || (p.md.im || [])[0]); return s ? '<img loading="lazy" src="' + esc(s) + '" alt="">' : '<div class="ph0"></div>'; }
-function lineChart(keys, series, colors) {
+/* gom số liệu ngày ⇒ tuần / tháng khi khoảng dài (dễ nhìn) */
+function bucket(days, rg) {
+  var unit = rg.n > 400 ? "tháng" : rg.n > 120 ? "tuần" : "ngày", v = {};
+  Object.keys(days).forEach(function (d) {
+    var k = d; if (unit === "tháng") k = d.slice(0, 7); else if (unit === "tuần") { var x = pd(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); k = dayStr(x); }
+    var o = v[k] || (v[k] = days[d].map(function () { return 0; })); days[d].forEach(function (n, i) { o[i] += n; });
+  });
+  return { unit: unit, v: v, keys: Object.keys(v).sort(), fmt: unit === "tháng" ? function (k) { return k.slice(5, 7) + "/" + k.slice(2, 4); } : unit === "tuần" ? function (k) { return "Tuần " + ddmm(k); } : ddmm };
+}
+function lineChart(keys, series, colors, fmt) {
+  fmt = fmt || ddmm;
   if (!keys.length) return '<div class="empty">Chưa có số liệu theo ngày.</div>';
   var W = 760, H = 200, pl = 44, pr = 10, pt = 10, pb = 24, n = keys.length;
   var max = Math.max.apply(null, series[0].concat([1])), max2 = Math.max.apply(null, series[1].concat([1]));
   var x = function (i) { return pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1)); };
   var y = function (v, m) { return pt + (H - pt - pb) * (1 - v / m); };
   var bw = Math.max(2, (W - pl - pr) / n * 0.62);
-  var bars = series[0].map(function (v, i) { return '<rect x="' + (x(i) - bw / 2) + '" y="' + y(v, max) + '" width="' + bw + '" height="' + (H - pb - y(v, max)) + '" rx="2" fill="' + colors[0] + '" opacity=".55"><title>' + ddmm(keys[i]) + ": " + n0(v) + " người xem</title></rect>"; }).join("");
+  var bars = series[0].map(function (v, i) { return '<rect x="' + (x(i) - bw / 2) + '" y="' + y(v, max) + '" width="' + bw + '" height="' + (H - pb - y(v, max)) + '" rx="2" fill="' + colors[0] + '" opacity=".55"><title>' + fmt(keys[i]) + ": " + n0(v) + "</title></rect>"; }).join("");
   var line = series[1].map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v, max2).toFixed(1); }).join(" ");
   var grid = [0, .5, 1].map(function (f) { var yy = pt + (H - pt - pb) * (1 - f); return '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy + '" y2="' + yy + '" stroke="#EEF1F5"/><text x="' + (pl - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="10" fill="#97A4AF">' + nk(max * f) + "</text>"; }).join("");
-  var lab = keys.map(function (k, i) { return i % Math.ceil(n / 8) ? "" : '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#97A4AF">' + ddmm(k) + "</text>"; }).join("");
+  var lab = keys.map(function (k, i) { return i % Math.ceil(n / 8) ? "" : '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#97A4AF">' + fmt(k) + "</text>"; }).join("");
   return '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Biểu đồ theo ngày">' + grid + bars + '<path d="' + line + '" fill="none" stroke="' + colors[1] + '" stroke-width="2"/>' + lab + "</svg>";
 }
 
 /* ═════════ QUẢNG CÁO ═════════ */
 function renderAds() {
-  var from = since();
-  var rows = (D.ads || []).filter(function (r) { return r[0] >= from; });
+  var rg = RG();
+  var rows = (D.ads || []).filter(function (r) { return inR(r[0], rg); });
   var sp = sumCol(rows, 4), reachS = sumCol(rows, 6), im = sumCol(rows, 7), cl = sumCol(rows, 9), res = sumCol(rows, 10);
   var camp = {}; rows.forEach(function (r) { var c = camp[r[2]] || (camp[r[2]] = { name: r[3], sp: 0, re: 0, im: 0, cl: 0, n: 0, type: r[11], warn: "", last: "" });
     c.sp += num(r[4]); c.re += num(r[6]); c.im += num(r[7]); c.cl += num(r[9]); c.n += num(r[10]); if (r[12]) c.warn = r[12]; if (r[0] > c.last) c.last = r[0]; if (r[11]) c.type = r[11]; });
   var cs = Object.keys(camp).map(function (k) { return camp[k]; }).sort(function (a, b) { return b.sp - a.sp; });
   var kp = [["Chi phí", money(sp)], ["Tiếp cận (cộng theo ngày)", nk(reachS)], ["Hiển thị", nk(im)], ["Nhấp", nk(cl)], ["Kết quả", nk(res)], ["Chi phí / kết quả", res ? money(sp / res) : "·"]];
-  var h = '<div class="fbar"><div class="seg">' + [7, 28, 90].map(function (n) { return segBtn("days", n, n + " ngày"); }).join("") + '</div><span class="sm">Quảng cáo của 2 tài khoản MANI Dental.</span></div>' +
+  var h = '<div class="fbar">' + rangeBtn() + '<span class="sm">Quảng cáo của 2 tài khoản MANI Dental.</span></div>' +
     '<div class="kpis">' + kp.map(function (k) { return '<div class="kpi"><span>' + k[0] + "</span><b>" + k[1] + "</b></div>"; }).join("") + "</div>";
-  var dd = {}; rows.forEach(function (r) { dd[r[0]] = (dd[r[0]] || 0) + num(r[4]); var o = dd["c" + r[0]] = (dd["c" + r[0]] || 0) + num(r[9]); });
-  var keys = Object.keys(dd).filter(function (k) { return k[0] !== "c"; }).sort();
-  h += '<div class="card pad" style="margin-bottom:16px"><h3>Chi phí và nhấp theo ngày</h3>' + lineChart(keys, [keys.map(function (k) { return dd[k]; }), keys.map(function (k) { return dd["c" + k]; })], ["#2C4A5E", "#2F7D6D"]) +
+  var dy = {}; rows.forEach(function (r) { var o = dy[r[0]] || (dy[r[0]] = [0, 0]); o[0] += num(r[4]); o[1] += num(r[9]); });
+  var B = bucket(dy, rg), keys = B.keys;
+  h += '<div class="card pad" style="margin-bottom:16px"><h3>Chi phí và nhấp theo ' + B.unit + "</h3>" + lineChart(keys, [keys.map(function (k) { return B.v[k][0]; }), keys.map(function (k) { return B.v[k][1]; })], ["#2C4A5E", "#2F7D6D"], B.fmt) +
     '<div class="legend"><span><i style="background:#2C4A5E"></i>Chi phí</span><span><i style="background:#2F7D6D"></i>Nhấp</span></div></div>';
   h += '<div class="card pad" style="margin-bottom:16px"><h3>Chiến dịch</h3><div class="tscroll"><table class="tb"><tr><th>Chiến dịch</th><th class="n">Chi phí</th><th class="n">Hiển thị</th><th class="n">Tần suất TB</th><th class="n">Nhấp</th><th class="n">CTR</th><th class="n">Kết quả</th><th class="n">Chi phí / KQ</th><th>Ngày gần nhất</th></tr>' +
     (cs.length ? cs.map(function (c) { return "<tr><td>" + esc(c.name) + (c.warn ? ' <span class="warn">' + esc(c.warn) + "</span>" : "") + '</td><td class="n">' + money(c.sp) + '</td><td class="n">' + nk(c.im) + '</td><td class="n">' + (c.re ? (c.im / c.re).toFixed(1).replace(".", ",") : "·") + '</td><td class="n">' + nk(c.cl) + '</td><td class="n">' + pct(c.cl, c.im) + '</td><td class="n">' + (c.n ? nk(c.n) : "·") + '</td><td class="n">' + (c.n ? money(c.sp / c.n) : "·") + "</td><td>" + ddmm(c.last) + "</td></tr>"; }).join("")
-      : '<tr><td colspan="9" class="empty">Không có quảng cáo trong ' + U.days + " ngày qua.</td></tr>") + "</table></div></div>";
-  var br = D.br || [], ag = br.filter(function (b) { return b[0] !== "Tỉnh"; }).sort(function (a, b) { return b[4] - a[4]; }).slice(0, 10), pv = br.filter(function (b) { return b[0] === "Tỉnh"; }).sort(function (a, b) { return b[4] - a[4]; }).slice(0, 10);
+      : '<tr><td colspan="9" class="empty">Không có quảng cáo trong khoảng này.</td></tr>') + "</table></div></div>";
+  var fm = rg.from.slice(0, 7), tm = rg.to.slice(0, 7), bk = {};
+  (D.br || []).forEach(function (b) { if (b.length === 7) b = [""].concat(b); if (b[0] && (b[0] < fm || b[0] > tm)) return; var k = b[1] + "|" + b[2], o = bk[k] || (bk[k] = [b[1], b[2], 0, 0, 0, 0, 0]); for (var i = 3; i < 8; i++) o[i - 1] += num(b[i]); });
+  var br = Object.keys(bk).map(function (k) { return bk[k]; }), ag = br.filter(function (b) { return b[0] !== "Tỉnh"; }).sort(function (a, b) { return b[4] - a[4]; }).slice(0, 10), pv = br.filter(function (b) { return b[0] === "Tỉnh"; }).sort(function (a, b) { return b[4] - a[4]; }).slice(0, 10);
   function brBars(list) { var m = Math.max.apply(null, list.map(function (b) { return num(b[4]); }).concat([1]));
     return list.length ? list.map(function (b) { return '<div class="mbar"><span title="' + esc(b[1]) + '">' + esc(b[1].replace(" · female", " · nữ").replace(" · male", " · nam").replace(" · unknown", " · không rõ")) + '</span><div class="bar"><i style="width:' + (num(b[4]) / m * 100) + '%"></i></div><b>' + nk(b[4]) + "</b></div>"; }).join("") : '<p class="sm">Chưa có số liệu.</p>'; }
-  h += '<div class="two"><div class="card pad"><h3>Hiển thị theo tuổi · giới (90 ngày)</h3>' + brBars(ag) + '</div><div class="card pad"><h3>Hiển thị theo tỉnh (90 ngày)</h3>' + brBars(pv) + "</div></div>";
+  h += '<div class="two"><div class="card pad"><h3>Hiển thị theo tuổi · giới <small>(theo tháng ' + (fm === tm ? fm.slice(5) + "/" + fm.slice(0, 4) : fm.slice(5) + "/" + fm.slice(2, 4) + " - " + tm.slice(5) + "/" + tm.slice(2, 4)) + ')</small></h3>' + brBars(ag) + '</div><div class="card pad"><h3>Hiển thị theo tỉnh</h3>' + brBars(pv) + "</div></div>";
   var ap = postsIn({ allG: true, allAd: true, noQ: true }).filter(function (p) { return p.ad; }).sort(function (a, b) { return num(b.ad.sp) - num(a.ad.sp); });
   h += '<div class="card pad"><h3>Bài được chạy quảng cáo</h3>' + (ap.length ? ap.map(function (p) {
     return '<div class="mini" data-open="' + esc(p.id) + '">' + miniImg(p) + '<div style="flex:1;min-width:0"><div class="t">' + esc(String(p.m || "").slice(0, 140)) + '</div><div class="m">' + ddmm(p.d) + ' · <span style="color:' + GC[p.g] + '">' + GN[p.g] + "</span> · " + esc(p.ad.c || "") + '</div></div><div style="text-align:right"><b>' + money(p.ad.sp) + '</b><div class="m">' + nk(p.ad.re) + " tiếp cận</div></div></div>";
-  }).join("") : '<p class="sm">Không có bài nào được chạy quảng cáo trong ' + U.days + " ngày qua.</p>") + "</div>";
+  }).join("") : '<p class="sm">Không có bài nào được chạy quảng cáo trong khoảng này.</p>') + "</div>";
   $("main").innerHTML = h; wireFilters(); wirePosts();
 }
 
@@ -449,6 +497,45 @@ function account() {
 }
 
 /* ═════════ khởi động ═════════ */
+/* ═════════ ô chọn khoảng thời gian ═════════ */
+function rangeBtn() { return '<button class="rbtn" id="rbtn" aria-haspopup="dialog">' + ic("cal", 15) + "<span>" + esc(RG().label) + "</span>" + (covered() ? "" : '<i class="ld"></i>') + ic("down", 14) + "</button>"; }
+function openRange() {
+  var t = dayStr(new Date()), min = (D && D.min) || addD(t, -89), r = RG();
+  var months = [], x = pd(t); x.setDate(1);
+  for (var i = 0; i < 36; i++) { var ym = x.getFullYear() + "-" + p2(x.getMonth() + 1); if (ym < min.slice(0, 7)) break; months.push(ym); x.setMonth(x.getMonth() - 1); }
+  var fys = []; for (var y = fyOf(t); y >= fyOf(min); y--) fys.push(y);
+  var opt = function (v, lb) { return '<button class="ro' + (U.rk === v ? " on" : "") + '" data-rk="' + v + '">' + esc(lb) + "</button>"; };
+  var h = '<div class="rpop" role="dialog" aria-modal="true" aria-label="Chọn khoảng thời gian"><div class="rhd"><b>Khoảng thời gian</b><button class="ibtn" id="rx" aria-label="Đóng">' + ic("close", 16) + "</button></div>" +
+    '<div class="rsec"><span>Nhanh</span><div class="rgrid">' + QK.map(function (q) { return opt(q[0], q[1]); }).join("") + "</div></div>" +
+    '<div class="rsec"><span>Theo năm tài chính</span><div class="rgrid">' + fys.map(function (y) { return opt("fy:" + y, fyName(y) + " · 09/" + String(y).slice(2) + " - 08/" + String(y + 1).slice(2)); }).join("") + "</div></div>" +
+    '<div class="rsec"><span>Theo tháng</span><div class="rgrid m">' + months.map(function (ym) { return opt("ym:" + ym, "T" + (+ym.slice(5)) + "/" + ym.slice(2, 4)); }).join("") + "</div></div>" +
+    '<div class="rsec"><span>Tự chọn</span><div class="rcus"><label>Từ ngày<input type="date" id="rf" min="' + min + '" max="' + t + '" value="' + r.from + '"></label><label>Đến ngày<input type="date" id="rt" min="' + min + '" max="' + t + '" value="' + r.to + '"></label><button class="btn pri" id="rok">Xem</button></div></div>' +
+    '<p class="sm rnote">Dữ liệu có từ ' + dmy(min) + ". Số liệu so với kỳ trước cùng độ dài và cùng kỳ năm trước.</p></div>";
+  var s = $("shade"); s.innerHTML = h; s.hidden = false; s.classList.add("rs"); document.body.style.overflow = "hidden";
+  function close() { s.hidden = true; s.innerHTML = ""; s.classList.remove("rs"); document.body.style.overflow = ""; }
+  s.onclick = function (e) { if (e.target === s) close(); };
+  $("rx").onclick = close;
+  s.querySelectorAll("[data-rk]").forEach(function (b) { b.onclick = function () { U.rk = b.getAttribute("data-rk"); saveUI(); close(); render(); }; });
+  $("rok").onclick = function () { var f = $("rf").value, to = $("rt").value; if (!f || !to) return toast("Chọn đủ 2 ngày."); if (f > to) { var z = f; f = to; to = z; }
+    U.rk = "c"; U.from = f; U.to = to; saveUI(); close(); render(); };
+}
+/* ảnh bài cũ: link ảnh Meta hết hạn sau vài ngày ⇒ hỏi ảnh mới (máy chủ đệm 6 giờ) */
+var MDF = {};
+function freshMedia() {
+  if (!D || !auth()) return;
+  var old = addD(dayStr(new Date()), -75);
+  var ids = postsIn({ allG: true, allAd: true, noQ: true }).filter(function (p) { return String(p.d).slice(0, 10) < old && !MDF[p.id] && p.md && (p.md.p || (p.md.im || []).length); }).map(function (p) { return p.id; }).slice(0, 50);
+  if (!ids.length) return;
+  ids.forEach(function (id) { MDF[id] = 1; });
+  api("spMedia", { ids: ids.join(",") }).then(function (r) {
+    if (!r || !r.ok || !r.md) return; var ch = 0;
+    (D.posts || []).forEach(function (p) { var m = r.md[p.id]; if (m) { p.md = { p: m.p || "", t: m.t || (p.md && p.md.t) || "", v: m.v || "", im: m.im || [] }; ch++; } });
+    if (ch && $("shade").hidden) { var y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (ids.length === 50) freshMedia();
+  }, function () {});
+}
+document.addEventListener("error", function (e) { var t = e.target; if (t && t.tagName === "IMG" && !t.dataset.err) { t.dataset.err = 1; t.classList.add("broken"); } }, true);
+
 function start() {
   var a = auth(); if (!a) { gate(); return; }
   chrome(true);

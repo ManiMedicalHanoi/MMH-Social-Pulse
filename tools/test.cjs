@@ -8,7 +8,7 @@ async function page(b, opt, logged) {
   const ctx = await b.newContext(opt); const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/script\.google\.com/, (r) => { const u = new URL(r.request().url()); const a = u.searchParams.get('action'); const cb = u.searchParams.get('callback');
-    let j = a === 'spBoot' ? mock.boot() : { ok: false, error: 'x' }; const body = cb ? cb + '(' + JSON.stringify(j) + ')' : JSON.stringify(j);
+    const qq = Object.fromEntries(u.searchParams.entries()); let j = a === 'spBoot' ? mock.boot(qq) : a === 'spMedia' ? mock.media(qq.ids) : { ok: false, error: 'x' }; (global.CALLS = global.CALLS || []).push(a + ' ' + (qq.from || '') + ' ' + (qq.to || '')); const body = cb ? cb + '(' + JSON.stringify(j) + ')' : JSON.stringify(j);
     r.fulfill({ status: 200, contentType: cb ? 'application/javascript' : 'application/json', headers: { 'access-control-allow-origin': '*' }, body }); });
   await pg.route(/facebook\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<body style="margin:0;background:#000;color:#fff;display:grid;place-items:center;height:100vh;font:16px sans-serif">Trình phát video Facebook</body>' }));
   if (logged) await pg.addInitScript(() => localStorage.setItem('mmh_tk', JSON.stringify({ tk: 'x', exp: Date.now() + 9e8, user: { pic: 'Giang' } })));
@@ -37,6 +37,22 @@ async function page(b, opt, logged) {
   ok('màn Hiệu quả có 3 nhóm', (await pg.$$eval('.grp', (a) => a.length)) === 3);
   await pg.click('.tabs [data-v="ads"]'); await pg.waitForSelector('.tb'); await pg.screenshot({ path: OUT + '/5-ads.png', fullPage: true });
   ok('màn Quảng cáo có bảng chiến dịch + cảnh báo tần suất', (await pg.$$eval('.tb tr', (a) => a.length)) >= 3 && (await pg.isVisible('.warn')));
+  // khoảng thời gian (v1.2)
+  await pg.click('.tabs [data-v="perf"]'); await pg.waitForSelector('#rbtn');
+  await pg.click('#rbtn'); await pg.waitForSelector('.rpop'); await pg.screenshot({ path: OUT + '/9-range.png' });
+  ok('ô chọn thời gian có FY + tháng + tự chọn', (await pg.$$eval('.rpop [data-rk^="fy:"]', (a) => a.length)) >= 2 && (await pg.$$eval('.rpop [data-rk^="ym:"]', (a) => a.length)) >= 12 && await pg.isVisible('#rf'));
+  await pg.click('.rpop [data-rk="365"]'); await pg.waitForTimeout(600);
+  ok('12 tháng qua: tải lại bài cũ + biểu đồ theo tuần', (global.CALLS || []).some((c) => /^spBoot \d{4}-/.test(c) && c.split(' ')[1] < '2026-06-01') && /theo tuần/.test(await pg.textContent('main')), (global.CALLS || []).join(' | '));
+  await pg.screenshot({ path: OUT + '/10-perf-12m.png', fullPage: true });
+  await pg.click('#rbtn'); await pg.click('.rpop [data-rk="m1"]'); await pg.waitForTimeout(500);
+  ok('tháng trước: so với kỳ trước + cùng kỳ năm trước', /cùng kỳ năm trước/.test(await pg.textContent('.kpis')) && /kỳ trước/.test(await pg.textContent('.kpis')));
+  await pg.click('#rbtn'); await pg.fill('#rf', '2025-12-01'); await pg.fill('#rt', '2026-01-31'); await pg.click('#rok'); await pg.waitForTimeout(600);
+  ok('tự chọn ngày: nhãn đúng', /01\/12\/2025 - 31\/01\/2026/.test(await pg.textContent('#rbtn')), await pg.textContent('#rbtn'));
+  await pg.click('.tabs [data-v="feed"]'); await pg.waitForSelector('.post'); await pg.waitForTimeout(500);
+  const dates = await pg.$$eval('.post .who span', (a) => a.map((x) => x.textContent));
+  ok('bảng tin chỉ bài trong khoảng + ảnh bài cũ được lấy mới', dates.length > 0 && (global.CALLS || []).some((c) => /^spMedia/.test(c)), dates.join(',') + ' | ' + (global.CALLS || []).join(' | '));
+  await pg.screenshot({ path: OUT + '/11-feed-old.png' });
+  await pg.click('#rbtn'); await pg.click('.rpop [data-rk="28"]');
   ok('không lỗi JS (máy tính)', !errs.length, errs.join(' | '));
   // điện thoại
   const m = await page(b, { ...devices['iPhone 13'] }, true);
@@ -45,6 +61,10 @@ async function page(b, opt, logged) {
   ok('điện thoại: không tràn ngang', !over);
   await m.pg.click('.bnav [data-v="perf"]'); await m.pg.waitForTimeout(300); await m.pg.screenshot({ path: OUT + '/7-mobile-perf.png' });
   await m.pg.click('.bnav [data-v="feed"]'); await m.pg.click('.post .media >> nth=0'); await m.pg.waitForTimeout(300); await m.pg.screenshot({ path: OUT + '/8-mobile-video.png' });
+  await m.pg.click('#vx'); await m.pg.waitForTimeout(200);
+  await m.pg.click('#rbtn'); await m.pg.waitForTimeout(300); await m.pg.screenshot({ path: OUT + '/12-mobile-range.png' });
+  ok('điện thoại: ô chọn thời gian hiện từ dưới lên', await m.pg.isVisible('.rpop'));
+  await m.pg.click('#rx');
   ok('không lỗi JS (điện thoại)', !m.errs.length, m.errs.join(' | '));
   await b.close(); console.log(fail ? fail + ' chưa đạt' : 'Tất cả đạt'); process.exitCode = fail ? 1 : 0;
 })();

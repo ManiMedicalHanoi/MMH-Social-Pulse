@@ -226,3 +226,34 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
   .fbar .search{flex:1 0 220px}
 }
 .cols>*{min-width:0}
+/* ── ô chọn khoảng thời gian (v1.2) ── */
+.rbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid #C3CDD8;background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+.rbtn:hover{border-color:var(--steel)}
+.rbtn svg:first-child{color:var(--steel)}
+.rbtn .ld{width:12px;height:12px;border:2px solid #C9D6E2;border-top-color:var(--steel);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.shade.rs{align-items:flex-start;padding-top:80px}
+.rpop{background:#fff;border-radius:16px;width:100%;max-width:560px;max-height:calc(100vh - 110px);overflow-y:auto;padding:6px 18px 16px;border:1px solid var(--line)}
+.rhd{display:flex;align-items:center;justify-content:space-between;padding:10px 0 6px;position:sticky;top:0;background:#fff}
+.rhd b{font-size:16px;color:var(--ink)}
+.rsec{padding:10px 0;border-top:1px solid var(--line2)}
+.rsec>span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.rgrid{display:flex;flex-wrap:wrap;gap:6px}
+.ro{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.ro:hover{border-color:var(--steel)}
+.ro.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.rgrid.m .ro{min-width:66px;text-align:center}
+.rcus{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.rcus label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+.rcus input{border:1px solid #C3CDD8;border-radius:10px;padding:7px 10px;font:inherit;color:var(--ink);background:#fff}
+.rcus input:focus{outline:none;border-color:var(--steel);box-shadow:0 0 0 3px #DCE8F2}
+.rnote{margin:8px 0 0}
+h3 small{font-weight:500;text-transform:none;letter-spacing:0;color:var(--mute)}
+img.broken{visibility:hidden}
+@media (max-width:720px){
+  .shade.rs{padding:0;align-items:flex-end}
+  .rpop{max-width:none;border-radius:18px 18px 0 0;max-height:86vh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .rcus label{flex:1 1 40%}.rcus input{width:100%}
+  .rcus .btn{flex:1 1 100%}
+}
+.kpi em{display:block}
