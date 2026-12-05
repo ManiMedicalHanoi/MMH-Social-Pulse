@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F3442">
+<title>MMH Social Pulse</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css?v=1.1">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Social Pulse</b><span>MANI Medical Hanoi</span></div></div>
+  <nav class="tabs" id="tabs" aria-label="Màn hình">
+    <button data-v="feed" class="on">Bảng tin</button><button data-v="perf">Hiệu quả</button><button data-v="ads">Quảng cáo</button>
+  </nav>
+  <div class="tright">
+    <span class="sync" id="sync" hidden></span>
+    <button class="ibtn" id="reload" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu" hidden></button>
+    <button class="me" id="me" hidden></button>
+  </div>
+</header>
+<main id="main"></main>
+<nav class="bnav" id="bnav" aria-label="Màn hình" hidden>
+  <button data-v="feed" class="on"><i data-ic="feed"></i>Bảng tin</button>
+  <button data-v="perf"><i data-ic="chart"></i>Hiệu quả</button>
+  <button data-v="ads"><i data-ic="mega"></i>Quảng cáo</button>
+</nav>
+<div class="shade" id="shade" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<script>window.SP_API = "https://script.google.com/macros/s/AKfycbw20il5jfJ6KT1IWPI65kyP21CcvQI46sqS4Ne_x_z_i10P5pLNYIQKunZedA8CiOcE9A/exec";</script>
+<script src="app.js?v=1.1"></script>
+</body>
+</html>

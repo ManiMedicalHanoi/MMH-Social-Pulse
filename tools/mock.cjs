@@ -1,0 +1,33 @@
+/* Máy chủ giả cho test / ảnh chụp (dữ liệu GIẢ, không phải bài thật). Dùng: require('./mock.cjs').boot() */
+const DENT = '713970812079942', OPH = '102687952050022';
+function d(off, h) { const x = new Date(); x.setDate(x.getDate() - off); x.setHours(h || 9, 30, 0, 0);
+  const p = (n) => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`; }
+const day = (s) => s.slice(0, 10);
+const I = (n) => 'tools/mock/img/' + n + '.jpg';
+const P = [
+  [DENT, 0, 10, 'ev', 'video', 'wk1', null, 'Workshop hands-on trâm máy JIZAI tại Hà Nội\nThực hành trên răng nhựa, hướng dẫn bởi báo cáo viên giàu kinh nghiệm.\nĐăng ký tham dự trước 15/12 để giữ chỗ.', 4820, 186, 24, 31, 210, 3100, { sp: 1500000, re: 3900, im: 6200, cl: 160, n: 160, c: 'Workshop JIZAI 12/2026' }],
+  [OPH, 1, 14, 'sp', 'photo', 'oph1', null, 'Dao phẫu thuật nhãn khoa MANI: cạnh cắt mài ngang, đường rạch sạch, ổn định.', 2310, 98, 7, 12, 64, 0, null],
+  [DENT, 2, 9, 'sp', 'album', 'pr1', ['pr1', 'pr2', 'al1', 'al2', 'al3'], 'Mũi khoan kim cương DIA-BURS: 24 hình dạng cho mọi bước sửa soạn.\nXem bảng mã trong phần bình luận.', 3150, 142, 18, 20, 120, 0, { sp: 900000, re: 2600, im: 4100, cl: 88, n: 88, c: 'DIA-BURS Q4' }],
+  [DENT, 3, 20, 'kh', 'photo', 'kh1', null, 'Chúc mừng Ngày Thầy thuốc Việt Nam. Cảm ơn các bác sĩ đã đồng hành cùng MANI.', 1680, 211, 33, 9, 12, 0, null],
+  [OPH, 4, 10, 'ev', 'photo', 'ev1', null, 'Gian hàng MANI tại Hội nghị nhãn khoa VOS 2026. Hẹn gặp quý bác sĩ tại gian số 12.', 2950, 120, 15, 18, 80, 0, null],
+  [DENT, 6, 11, 'sp', 'photo', 'pr2', null, 'Composite thẩm mỹ MANI: màu sắc tự nhiên, dễ đánh bóng.', 1420, 64, 5, 4, 41, 0, null],
+  [OPH, 7, 16, 'sp', 'photo', 'oph2', null, 'Kìm vi phẫu MANI: đầu kìm tinh tế, thao tác chắc tay trong phẫu thuật dịch kính.', 1900, 77, 6, 8, 55, 0, { sp: 600000, re: 1800, im: 2500, cl: 40, n: 40, c: 'Kìm vi phẫu ra mắt' }],
+  [DENT, 9, 19, 'ev', 'album', 'al1', ['al1', 'al2', 'al3', 'al4', 'al5'], 'Hình ảnh khoá học nội nha cơ bản tháng 11. Cảm ơn 32 học viên đã tham dự.', 2600, 175, 21, 14, 30, 0, null],
+  [DENT, 12, 10, 'kh', 'text', null, null, 'Thông báo lịch nghỉ Tết Dương lịch 2027 của MANI Medical Hanoi.', 820, 22, 2, 1, 3, 0, null],
+  [OPH, 15, 9, 'ev', 'video', 'wk2', null, 'Webinar: Kỹ thuật khâu giác mạc với chỉ khâu nhãn khoa MANI.', 3420, 133, 19, 26, 150, 2400, null]
+];
+function boot() {
+  const posts = P.map((r, i) => ({ id: r[0] + '_' + (1000 + i), pg: r[0], d: d(r[1], r[2]), t: r[4], m: r[7], u: 'https://www.facebook.com/',
+    v: r[8], im: Math.round(r[8] * 1.4), re: r[9], co: r[10], sh: r[11], cl: r[12], vv: r[13], cs: [r[10], i % 3, 0, 2], g: r[3],
+    md: { p: r[5] ? I(r[5]) : '', t: r[4], v: r[4] === 'video' ? 'V' + i : '', im: (r[6] || []).map(I) }, ad: r[14] }));
+  const page = []; const ads = []; const br = [];
+  for (let k = 89; k >= 0; k--) { const t = day(d(k));
+    page.push([t, DENT, 12450 - k * 3, 6 + (k * 7) % 11, (k * 3) % 4, 2600 + ((k * 37) % 900), 1800 + ((k * 53) % 700), 120 + ((k * 29) % 80)]);
+    page.push([t, OPH, 6320 - k, 3 + (k * 5) % 7, (k * 2) % 3, 1300 + ((k * 31) % 500), 900 + ((k * 17) % 400), 60 + ((k * 13) % 40)]);
+    if (k < 40) { ads.push([t, '815578757969266', 'c1', 'Workshop JIZAI 12/2026', 60000 + (k % 5) * 9000, 'VND', 300, 520, 1.7, 14, 14, 'link_click', '']);
+      ads.push([t, '1434513577751743', 'c2', 'DIA-BURS Q4', 40000 + (k % 3) * 5000, 'VND', 260, 900, 3.4, 9, 9, 'link_click', k % 4 ? '' : 'Tần suất > 3']); } }
+  [['25-34 · female', 52000], ['25-34 · male', 41000], ['35-44 · female', 30000], ['35-44 · male', 26000], ['18-24 · female', 12000], ['45-54 · male', 8000]].forEach(([v, im]) => br.push(['Tuổi · Giới', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02]));
+  [['Hanoi', 61000], ['Ho Chi Minh City', 48000], ['Da Nang', 15000], ['Hai Phong', 9000], ['Can Tho', 7000]].forEach(([v, im]) => br.push(['Tỉnh', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02]));
+  return { ok: true, v: '0.2', at: d(0, 10).replace(' ', ' '), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts, ads, br, admin: true, warn: [] };
+}
+module.exports = { boot };

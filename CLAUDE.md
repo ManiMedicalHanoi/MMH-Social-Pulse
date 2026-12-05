@@ -1,0 +1,11 @@
+# MMH Social Pulse — quy tắc cho Claude
+
+Kho CÔNG KHAI (GitHub Pages từ `main`). Người dùng là nhân sự MANI Medical Hanoi — **trả lời bằng tiếng Việt**.
+App: `index.html` + `app.js` + `app.css` + PWA (`manifest.webmanifest`, `sw.js`, `icons/`). Máy chủ: `mmh-backend ▸ backends/social/` (hồ sơ `docs/social-pulse/`), URL ở `window.SP_API`.
+
+- Đăng nhập = phiên Training Hub `localStorage.mmh_tk` (dùng chung Report Hub / CRM). Dữ liệu: `spBoot` (đệm `localStorage.sp_boot_v1`, mở là hiện ngay).
+- 3 màn: Bảng tin (thẻ bài kiểu Facebook, xem ảnh / album / video trong khung `openPost`), Hiệu quả (KPI, biểu đồ, 3 nhóm bài), Quảng cáo.
+- KHÔNG đưa khoá, số liệu thật, ảnh bài thật, tên người bình luận vào kho này. Ảnh thử ở `tools/mock/img/` là ảnh giả.
+- Giao diện Style M (Aptos, navy `#2C4A5E` / `#1F3442`), không emoji, không dấu gạch ngang dài.
+- Đổi file ⇒ tăng `?v=` trong `index.html`; đổi quy tắc lưu đệm ⇒ tăng `V` trong `sw.js`.
+- Thử: `python3 -m http.server 8791` ở gốc kho rồi `NODE_PATH=$(npm root -g) node tools/test.cjs [thư mục ảnh]` (máy chủ giả `tools/mock.cjs`, máy tính 1440 + iPhone 13).
