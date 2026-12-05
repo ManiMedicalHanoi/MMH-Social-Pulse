@@ -26,7 +26,8 @@ function boot(q) {
     page.push([t, DENT, 12450 - k * 3, 6 + (k * 7) % 11, (k * 3) % 4, 2600 + ((k * 37) % 900), 1800 + ((k * 53) % 700), 120 + ((k * 29) % 80)]);
     page.push([t, OPH, 6320 - k, 3 + (k * 5) % 7, (k * 2) % 3, 1300 + ((k * 31) % 500), 900 + ((k * 17) % 400), 60 + ((k * 13) % 40)]);
     if (k < 400 && k % 3 !== 1) { ads.push([t, '815578757969266', 'c1', 'Workshop JIZAI 12/2026', 60000 + (k % 5) * 9000, 'VND', 300, 520, 1.7, 14, 14, 'link_click', '']);
-      ads.push([t, '1434513577751743', 'c2', 'DIA-BURS Q4', 40000 + (k % 3) * 5000, 'VND', 260, 900, 3.4, 9, 9, 'link_click', k % 4 ? '' : 'Tần suất > 3']); } }
+      ads.push([t, '1434513577751743', 'c2', 'DIA-BURS Q4', 40000 + (k % 3) * 5000, 'VND', 260, 900, 3.4, 9, 9, 'link_click', k % 4 ? '' : 'Tần suất > 3']);
+      if (k % 2) ads.push([t, '815578757969266', 'c3', 'Tin nhắn tư vấn composite', 70000, 'VND', 400, 700, 1.8, 6, 4, 'onsite_conversion.messaging_conversation_started_7d', '']); } }
   const extra = ['Chương trình ưu đãi trâm máy JIZAI quý 1', 'Hội nghị răng hàm mặt toàn quốc', 'Giới thiệu chỉ khâu nhãn khoa MANI', 'Khoá học nội nha nâng cao', 'Chúc mừng năm mới'];
   for (let k = 0; k < 40; k++) { const off = 95 + k * 9, g = ['sp', 'ev', 'sp', 'ev', 'kh'][k % 5];
     posts.push({ id: (k % 2 ? OPH : DENT) + '_' + (2000 + k), pg: k % 2 ? OPH : DENT, d: d(off, 9 + k % 8), t: 'photo', m: extra[k % 5] + ' (bài cũ ' + (k + 1) + ')', u: 'https://www.facebook.com/',

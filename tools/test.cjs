@@ -20,8 +20,16 @@ async function page(b, opt, logged) {
   ok('U-01 chưa đăng nhập ⇒ màn đăng nhập', await pg.isVisible('#lg-email'));
   await pg.screenshot({ path: OUT + '/0-login.png' });
   ({ pg, errs } = await page(b, { viewport: { width: 1440, height: 1000 } }, true));
-  await pg.waitForSelector('.post'); await pg.waitForTimeout(400);
-  ok('U-02 có phiên ⇒ vào thẳng bảng tin', await pg.isVisible('.post'));
+  await pg.waitForSelector('.bests'); await pg.waitForTimeout(400);
+  ok('mở app ⇒ Tổng quan: 10 con số + bài / chiến dịch hiệu quả nhất', (await pg.$$eval('.kpis.k8 .kpi', (a) => a.length)) === 10 && (await pg.$$eval('.best', (a) => a.length)) >= 4 && /Chiến dịch hiệu quả nhất/.test(await pg.textContent('.bests')));
+  ok('Tổng quan: so với kỳ trước, bản đồ bài, xếp hạng bài + chiến dịch', /so với kỳ trước/.test(await pg.textContent('.kpis')) && (await pg.$$eval('.sc .dt', (a) => a.length)) > 3 && (await pg.$$eval('.rk', (a) => a.length)) === 2 && await pg.isVisible('.tb.rk tr.win'));
+  const s1 = await pg.textContent('.rk tr:nth-child(2) .rkn'); await pg.click('[data-ss="rate"]'); await pg.waitForTimeout(200);
+  ok('xếp hạng theo tỷ lệ tương tác', /↓/.test(await pg.textContent('[data-ss="rate"]')), s1);
+  await pg.hover('.three .hb >> nth=3'); await pg.waitForTimeout(150); await pg.hover('.three .hb >> nth=4'); ok('rê chuột cột ⇒ hiện số', await pg.isVisible('.tip'));
+  await pg.screenshot({ path: OUT + '/1-sum.png', fullPage: true });
+  await pg.click('.sc .dt >> nth=0'); await pg.waitForSelector('.viewer'); ok('bấm chấm trên bản đồ ⇒ mở bài', true); await pg.keyboard.press('Escape');
+  await pg.click('.tabs [data-v="feed"]'); await pg.waitForSelector('.post'); await pg.waitForTimeout(300);
+  ok('U-02 bảng tin', await pg.isVisible('.post'));
   await pg.screenshot({ path: OUT + '/1-feed.png' });
   await pg.click('.chip[data-val="ev"]'); const nEv = await pg.$$eval('.post', (a) => a.length);
   ok('lọc Sự kiện & đào tạo', nEv === 4, nEv);
@@ -56,7 +64,8 @@ async function page(b, opt, logged) {
   ok('không lỗi JS (máy tính)', !errs.length, errs.join(' | '));
   // điện thoại
   const m = await page(b, { ...devices['iPhone 13'] }, true);
-  await m.pg.waitForSelector('.post'); await m.pg.waitForTimeout(400); await m.pg.screenshot({ path: OUT + '/6-mobile-feed.png' });
+  await m.pg.waitForSelector('.bests'); await m.pg.waitForTimeout(400); await m.pg.screenshot({ path: OUT + '/6a-mobile-sum.png', fullPage: true });
+  await m.pg.click('.bnav [data-v="feed"]'); await m.pg.waitForSelector('.post'); await m.pg.waitForTimeout(300); await m.pg.screenshot({ path: OUT + '/6-mobile-feed.png' });
   const over = await m.pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   ok('điện thoại: không tràn ngang', !over);
   await m.pg.click('.bnav [data-v="perf"]'); await m.pg.waitForTimeout(300); await m.pg.screenshot({ path: OUT + '/7-mobile-perf.png' });
