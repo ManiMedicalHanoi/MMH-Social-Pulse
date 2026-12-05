@@ -4,6 +4,7 @@ Kho CÔNG KHAI (GitHub Pages từ `main`). Người dùng là nhân sự MANI Me
 App: `index.html` + `app.js` + `app.css` + PWA (`manifest.webmanifest`, `sw.js`, `icons/`). Máy chủ: `mmh-backend ▸ backends/social/` (hồ sơ `docs/social-pulse/`), URL ở `window.SP_API`.
 
 - Đăng nhập = phiên Training Hub `localStorage.mmh_tk` (dùng chung Report Hub / CRM). Dữ liệu: `spBoot` (đệm `localStorage.sp_boot_v1`, mở là hiện ngay).
+- Khoảng thời gian (v1.2): `U.rk` (7 · 28 · 90 · m0 · m1 · q0 · fy0 · fy1 · 365 · all · `ym:yyyy-MM` · `fy:yyyy` · `c` + `U.from/to`), `rangeOf()` = from · to · kỳ trước · cùng kỳ năm trước; khoảng ngoài bài đã tải ⇒ `spBoot {from,to}`; biểu đồ tự gom tuần (> 120 ngày) / tháng (> 400 ngày); bài cũ > 75 ngày ⇒ `spMedia` lấy ảnh mới.
 - 3 màn: Bảng tin (thẻ bài kiểu Facebook, xem ảnh / album / video trong khung `openPost`), Hiệu quả (KPI, biểu đồ, 3 nhóm bài), Quảng cáo.
 - KHÔNG đưa khoá, số liệu thật, ảnh bài thật, tên người bình luận vào kho này. Ảnh thử ở `tools/mock/img/` là ảnh giả.
 - Giao diện Style M (Aptos, navy `#2C4A5E` / `#1F3442`), không emoji, không dấu gạch ngang dài.
