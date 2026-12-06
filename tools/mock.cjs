@@ -37,7 +37,7 @@ function boot(q) {
   [['25-34 · female', 52000], ['25-34 · male', 41000], ['35-44 · female', 30000], ['35-44 · male', 26000], ['18-24 · female', 12000], ['45-54 · male', 8000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tuổi · Giới', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
   [['Hanoi', 61000], ['Ho Chi Minh City', 48000], ['Da Nang', 15000], ['Hai Phong', 9000], ['Can Tho', 7000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tỉnh', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
   const from = q.from || day(d(89)), to = q.to || T;
-  return { ok: true, v: '0.4', at: d(0, 10), from, to, base, sync: { at: d(0, 10), kind: 'hourly', quick: d(0, 10) }, gen: GEN.v, min: day(d(470)), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts: ps, ads, br, admin: true, warn: [] };
+  return { ok: true, v: '0.4', at: d(0, 10), from, to, base, sync: { at: d(0, 10), kind: 'hourly', quick: d(0, 10) }, gen: GEN.v, min: day(d(470)), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts: ps, ads, br, admin: true, warn: [], lab: lab(posts) };
 }
 const GEN = { v: 'g1' };
 function adSum(q) { return { ok: true, from: q.from, to: q.to, acct: [{ acct: '815578757969266', sp: 2900000, re: 5200, im: 13000, fq: 2.5, cl: 470, n: 470 }],
@@ -100,4 +100,11 @@ function digest(q) {
       { kind: 'chu_y', area: 'tin_nhan', title: 'Trả lời chưa đủ nhanh', text: '67% khách mới được trả lời trong 15 phút, chưa đạt mức 90%. 3 cuộc đang chờ trả lời.' },
       { kind: 'tot', area: 'tin_nhan', title: 'Khách hỏi giá JIZAI', text: '2 cuộc hỏi giá, nhiều nhất về trâm máy JIZAI; 4 khách nên được Sales gọi lại.' }],
     actions: ['Đăng thêm 2 video hướng dẫn trâm máy JIZAI trong 2 tuần tới.', 'Làm mới hình quảng cáo DIA-BURS để giảm tần suất lặp.', 'Bật trả lời tự động ngoài giờ trên Meta Business Suite để giữ mức trả lời dưới 15 phút.'] }; }
-module.exports = { boot, media, adSum, GEN, msgs, msgOpen, digest };
+/* v1.9: nhãn Claude giả cho vài bài, cảnh báo giả, hỏi đáp giả, nội dung tin nhắn tải khi mở */
+function lab(posts) { const o = {}; posts.forEach((p, i) => { if (i % 3 === 0) o[p.id] = [i % 2 ? 'ev' : 'sp', i % 2 ? 'ev,dk' : 'hd,cn', /JIZAI|trâm/i.test(p.m) ? 'NK-TRAM-MAY' : '', 'Tóm tắt giả của bài ' + i]; }); return o; }
+const AL = [{ k: 'm|t_101|x', kind: 'msg', pg: DENT, at: d(0, 8), title: 'Khách nhu cầu cao chờ trả lời 3 giờ', text: 'Phòng khám hỏi nơi mua composite, nhân viên chưa trả lời.', ref: 't_101' },
+  { k: 'p|' + DENT + '_1000', kind: 'post', pg: DENT, at: d(0, 10), title: 'Bài lan toả gấp 3,2 lần mức thường, chưa chạy quảng cáo', text: '"Workshop hands-on trâm máy JIZAI" · 4.820 người xem.', ref: DENT + '_1000' },
+  { k: 'a|c2|w', kind: 'ad', pg: '', at: d(0), title: 'Chiến dịch tần suất 3,4 lần / ngày', text: 'DIA-BURS Q4: mỗi người thấy quảng cáo hơn 3 lần.', ref: 'c2' }];
+function ask(q) { global.ASKIN = { q: q.q, data: JSON.parse(q.data || '{}') }; return { ok: true, q: q.q, answer: 'Bài "Workshop hands-on trâm máy JIZAI" (06/12) nhiều người xem nhất, 4.820 người, gấp 2 lần bài trung vị.', points: ['Video hút người xem gấp 2 lần ảnh.'], next: ['Bài nào ít người xem nhất?', 'Nên chạy quảng cáo cho bài nào?'], left: 29 }; }
+function msgTx(q) { const c = msgs({}).list.find((x) => x.id === q.id); return { ok: true, id: q.id, tx: c ? c.tx : [] }; }
+module.exports = { boot, media, adSum, GEN, msgs, msgOpen, digest, lab, AL, ask, msgTx };
