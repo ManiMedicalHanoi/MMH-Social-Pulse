@@ -86,7 +86,12 @@ function msgs(q) {
     ai: { use: { usd: 0.12 }, cap: 5, on: true } };
 }
 function msgOpen(q) { const c = msgs({}).list.find((x) => x.id === q.id); return { ok: true, id: q.id, pg: c.pg, who: ['Khách hàng (tên giả)'], tx: c.tx, inbox: 'https://business.facebook.com/latest/inbox/all' }; }
-function digest(q) { global.DGIN = JSON.parse(q.data || '{}');
+function digest(q) {
+  if (q.subj) { global.SJIN = { subj: q.subj, data: JSON.parse(q.data || '{}') };
+    return { ok: true, from: q.from, to: q.to, page: q.page, subj: q.subj, at: d(0, 10), headline: 'Video hướng dẫn kéo người xem gấp 2 lần ảnh; khách nhắn hỏi nhiều về cách dùng.',
+      points: [{ kind: 'tot', area: 'bai', title: 'Video hiệu quả nhất', text: 'Video có trung vị 3.900 người xem / bài, gấp 2,1 lần ảnh.' }, { kind: 'chu_y', area: 'bai', title: 'Thiếu ca lâm sàng', text: 'Nhóm này chưa có bài ca lâm sàng.' }],
+      actions: ['Ca lâm sàng tạo hình ống tủy cong bằng JIZAI · video 60 giây · ca lâm sàng · thứ Năm 19h', 'Hướng dẫn chọn trình tự trâm JIZAI · album ảnh · hướng dẫn · thứ Ba 11h', 'Giải đáp câu hỏi khách hay nhắn về JIZAI · bài chữ + ảnh · cách dùng · thứ Bảy sáng'] }; }
+  global.DGIN = JSON.parse(q.data || '{}');
   return { ok: true, from: q.from, to: q.to, page: q.page, at: d(0, 10), headline: 'Người xem bài tăng 25% so với kỳ trước, chủ yếu nhờ video workshop JIZAI; quảng cáo tin nhắn rẻ nhất trên mỗi kết quả.',
     points: [{ kind: 'tot', area: 'bai', title: 'Video kéo người xem', text: 'Video có 4.120 người xem / bài, gấp 2 lần ảnh (2.052). Bài "Workshop hands-on trâm máy JIZAI" (06/12) dẫn đầu với 4.820 người xem.' },
       { kind: 'chu_y', area: 'bai', title: 'Bài chữ ít người xem', text: 'Bài chỉ có chữ đạt 820 người xem, thấp nhất trong các định dạng.' },
