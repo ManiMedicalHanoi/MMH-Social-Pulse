@@ -145,6 +145,26 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   await pg.click('.tabs [data-v="ads"]'); await pg.waitForSelector('.tb'); await pg.screenshot({ path: OUT + '/9-ads.png', fullPage: true });
   ok('Quảng cáo: 6 con số + bảng chiến dịch', (await pg.$$eval('.kpis.k3 .kpi', (a) => a.length)) === 6 && (await pg.$$eval('.tb tr', (a) => a.length)) >= 3);
 
+  // Lịch bài đăng
+  await pg.click('#calb'); await pg.waitForSelector('#calv .cday.has .ctile');
+  const nt = await pg.$$eval('#calv .cday .ctile img', (a) => a.length);
+  ok('Lịch: lưới tháng có ảnh bài, tóm tắt, chú thích, bảng ngày', (await pg.$$eval('#calv .cday', (a) => a.length)) >= 28 && nt >= 5 && (await pg.$$eval('.csum .cs', (a) => a.length)) === 5 && await pg.isVisible('.cleg') && (await pg.$$eval('#cside .ccard', (a) => a.length)) >= 1, nt);
+  ok('Lịch: đánh dấu top 1-3 + bài hút + ghi chú nổi bật', (await pg.$$eval('#calv .cgrid .crk', (a) => a.length)) >= 3 && (await pg.$$eval('#calv .cgrid .chot', (a) => a.length)) >= 1);
+  await pg.screenshot({ path: OUT + '/c1-cal.png' });
+  await pg.click('#calv .cday.has .cdn >> nth=0'); await pg.waitForTimeout(300);
+  ok('Lịch: bấm ngày ⇒ bảng chi tiết ngày đó', /bài/.test(await pg.textContent('#cside .csh')) && (await pg.$$eval('#cside .ccard .cnote li, #cside .ccard .ccs', (a) => a.length)) >= 1);
+  await pg.click('#cside [data-cp] >> nth=0'); await pg.waitForSelector('.viewer');
+  ok('Lịch: bấm ảnh ⇒ xem chi tiết bài', true);
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+  ok('Lịch: đóng bài ⇒ vẫn ở lịch', await pg.isVisible('#calv .cgrid'));
+  for (let i = 0; i < 25; i++) await pg.click('#cal-p'); await pg.waitForSelector('#calv .cday', { timeout: 10000 }); await pg.waitForTimeout(600);
+  ok('Lịch: lùi về tháng chưa tải ⇒ tự tải bài của tháng đó', global.CALLS.some((x) => /^spBoot \d{4}-\d\d-01 /.test(x)), global.CALLS.filter((x) => /spBoot/.test(x)).join(','));
+  await pg.click('#cal-t'); await pg.click('[data-cv2="w"]'); await pg.waitForSelector('.cweek .cwk');
+  ok('Lịch: dạng tuần, 7 cột, thẻ bài có ảnh', (await pg.$$eval('.cweek .cwk', (a) => a.length)) === 7);
+  await pg.screenshot({ path: OUT + '/c2-week.png' });
+  await pg.click('[data-cv2="m"]'); await pg.click('#cal-x'); await pg.waitForTimeout(300);
+  ok('Lịch: đóng ⇒ về màn trước', !(await pg.isVisible('#calv')));
+
   // Excel
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }), pg.click('#xls')]);
   const f = OUT + '/bao-cao.xlsx'; await dl.saveAs(f);
@@ -167,6 +187,11 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   await m.pg.click('[data-ms="cu"]'); await m.pg.waitForSelector('#clist .crow'); await m.pg.waitForTimeout(300);
   ok('điện thoại: danh sách khách không tràn', await wide());
   await m.pg.screenshot({ path: OUT + '/m-cust.png', fullPage: true });
+  await m.pg.click('#calb'); await m.pg.waitForSelector('#calv .cday.has .ctile'); await m.pg.waitForTimeout(500);
+  ok('điện thoại: lịch bài đăng gọn, không tràn', await m.pg.evaluate(() => { const c = document.getElementById('calv'); return c.scrollWidth <= innerWidth + 1; }));
+  await m.pg.screenshot({ path: OUT + '/m-cal.png' });
+  await m.pg.click('#calv .cday.has >> nth=1'); await m.pg.waitForTimeout(600); await m.pg.screenshot({ path: OUT + '/m-cal-day.png' });
+  await m.pg.click('#cal-x'); await m.pg.waitForTimeout(300);
   await m.pg.click('#clist .crow >> nth=0'); await m.pg.waitForSelector('.cprof .whyt span'); await m.pg.waitForTimeout(400);
   ok('điện thoại: hồ sơ khách toàn màn hình, không tràn', await wide() && await m.pg.isVisible('#cf-go'));
   await m.pg.screenshot({ path: OUT + '/m-profile.png' });
