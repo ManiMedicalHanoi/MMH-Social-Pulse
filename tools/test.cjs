@@ -7,8 +7,8 @@ let fail = 0; const ok = (n, c, i) => { console.log((c ? '✅ ' : '❌ ') + n + 
 async function page(b, opt, logged) {
   const ctx = await b.newContext(opt); const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.route(/script\.google\.com/, (r) => { const u = new URL(r.request().url()); const a = u.searchParams.get('action'); const cb = u.searchParams.get('callback');
-    const qq = Object.fromEntries(u.searchParams.entries()); let j = a === 'spBoot' ? mock.boot(qq) : a === 'spMedia' ? mock.media(qq.ids) : a === 'spAdSum' ? mock.adSum(qq) : a === 'spMsgs' ? mock.msgs(qq) : a === 'spMsgOpen' ? mock.msgOpen(qq) : a === 'spGen' ? { ok: true, gen: mock.GEN.v } : a === 'spFresh' ? (mock.GEN.v = 'g2', { ok: true, summary: { rows: { POSTS: 3 } }, gen: 'g2' }) : { ok: false, error: 'x' }; (global.CALLS = global.CALLS || []).push(a + ' ' + (qq.from || '') + ' ' + (qq.to || '')); const body = cb ? cb + '(' + JSON.stringify(j) + ')' : JSON.stringify(j);
+  await pg.route(/script\.google\.com/, (r) => { const u = new URL(r.request().url()); const cb = u.searchParams.get('callback');
+    const qq = Object.assign(Object.fromEntries(u.searchParams.entries()), r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : {}); const a = qq.action; let j = a === 'spBoot' ? mock.boot(qq) : a === 'spMedia' ? mock.media(qq.ids) : a === 'spAdSum' ? mock.adSum(qq) : a === 'spDigest' ? mock.digest(qq) : a === 'spMsgs' ? mock.msgs(qq) : a === 'spMsgOpen' ? mock.msgOpen(qq) : a === 'spGen' ? { ok: true, gen: mock.GEN.v } : a === 'spFresh' ? (mock.GEN.v = 'g2', { ok: true, summary: { rows: { POSTS: 3 } }, gen: 'g2' }) : { ok: false, error: 'x' }; (global.CALLS = global.CALLS || []).push(a + ' ' + (qq.from || '') + ' ' + (qq.to || '')); const body = cb ? cb + '(' + JSON.stringify(j) + ')' : JSON.stringify(j);
     r.fulfill({ status: 200, contentType: cb ? 'application/javascript' : 'application/json', headers: { 'access-control-allow-origin': '*' }, body }); });
   await pg.route(/facebook\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<body style="margin:0;background:#000;color:#fff;display:grid;place-items:center;height:100vh;font:16px sans-serif">Trình phát video Facebook</body>' }));
   if (logged) await pg.addInitScript(() => localStorage.setItem('mmh_tk', JSON.stringify({ tk: 'x', exp: Date.now() + 9e8, user: { pic: 'Giang' } })));
@@ -27,7 +27,9 @@ async function page(b, opt, logged) {
   ok('xếp hạng theo tỷ lệ tương tác', /↓/.test(await pg.textContent('[data-ss="rate"]')), s1);
   await pg.hover('.three .hb >> nth=3'); await pg.waitForTimeout(150); await pg.hover('.three .hb >> nth=4'); ok('rê chuột cột ⇒ hiện số', await pg.isVisible('.tip'));
   await pg.waitForTimeout(400);
-  ok('Nhận định nhanh + Đọc nhanh chỉ số có đánh giá + MIR', (await pg.$$eval('.ins li', (a) => a.length)) >= 3 && (await pg.$$eval('.tb.met tr', (a) => a.length)) === 9 && /MIR/.test(await pg.textContent('.kpis')) && (await pg.$$eval('.tb.met .vd', (a) => a.length)) === 8);
+  await pg.waitForSelector('.dgp .pt', { timeout: 15000 });
+  ok('Bản tin phân tích: tóm tắt + nhận định + việc nên làm, gửi đủ bảng số (bài, quảng cáo, tin nhắn)', await pg.isVisible('.dgh') && (await pg.$$eval('.dgp .pt', (a) => a.length)) >= 4 && (await pg.$$eval('.dga li', (a) => a.length)) >= 2 && global.DGIN && global.DGIN.so_lieu_chinh && global.DGIN.chien_dich_quang_cao && global.DGIN.tin_nhan && global.DGIN.bai_nhieu_nguoi_xem_nhat.length > 0, JSON.stringify(Object.keys(global.DGIN || {})));
+  ok('Đọc nhanh chỉ số có đánh giá + MIR',  (await pg.$$eval('.tb.met tr', (a) => a.length)) === 9 && /MIR/.test(await pg.textContent('.kpis')) && (await pg.$$eval('.tb.met .vd', (a) => a.length)) === 8);
   await pg.click('[data-tg="ev"]'); await pg.waitForTimeout(150);
   ok('Top bài theo chủ đề: lọc Sự kiện', (await pg.$$eval('.top5 li', (a) => a.length)) >= 1 && /Sự kiện/.test(await pg.textContent('[data-tg="ev"].on')));
   ok('So sánh định dạng có dòng kết luận', await pg.isVisible('.tb.fmt') && await pg.isVisible('.win2'));
@@ -43,7 +45,7 @@ async function page(b, opt, logged) {
   await pg.click('#reload'); await pg.waitForTimeout(600);
   ok('nút Lấy bài mới ngay gọi máy chủ + tải lại', (global.CALLS || []).some((c) => /^spFresh/.test(c)) && /Facebook/.test(await pg.textContent('#sync')));
   await pg.click('.tabs [data-v="msg"]'); await pg.waitForSelector('.conv'); await pg.waitForTimeout(300);
-  ok('màn Tin nhắn: 8 con số, nhận định, chủ đề, sản phẩm, danh sách', (await pg.$$eval('.kpis .kpi', (a) => a.length)) === 8 && (await pg.$$eval('.ins li', (a) => a.length)) >= 3 && (await pg.$$eval('[data-tp]', (a) => a.length)) >= 4 && (await pg.$$eval('.conv', (a) => a.length)) >= 6);
+  ok('màn Tin nhắn: 8 con số, bản tin tin nhắn, chủ đề, sản phẩm, danh sách', (await pg.$$eval('.kpis .kpi', (a) => a.length)) === 8 && /Bản tin tin nhắn/.test(await pg.textContent('.dg')) && (await pg.$$eval('[data-tp]', (a) => a.length)) >= 4 && (await pg.$$eval('.conv', (a) => a.length)) >= 6);
   await pg.screenshot({ path: OUT + '/15-msg.png', fullPage: true });
   await pg.click('[data-mf="call"]'); await pg.waitForTimeout(150);
   ok('lọc Nên gọi lại', (await pg.$$eval('.conv', (a) => a.length)) === 4);

@@ -68,4 +68,13 @@ function msgs(q) {
     ai: { use: { usd: 0.12 }, cap: 5, on: true } };
 }
 function msgOpen(q) { const c = msgs({}).list.find((x) => x.id === q.id); return { ok: true, id: q.id, pg: c.pg, who: ['Khách hàng (tên giả)'], tx: c.tx, inbox: 'https://business.facebook.com/latest/inbox/all' }; }
-module.exports = { boot, media, adSum, GEN, msgs, msgOpen };
+function digest(q) { global.DGIN = JSON.parse(q.data || '{}');
+  return { ok: true, from: q.from, to: q.to, page: q.page, at: d(0, 10), headline: 'Người xem bài tăng 25% so với kỳ trước, chủ yếu nhờ video workshop JIZAI; quảng cáo tin nhắn rẻ nhất trên mỗi kết quả.',
+    points: [{ kind: 'tot', area: 'bai', title: 'Video kéo người xem', text: 'Video có 4.120 người xem / bài, gấp 2 lần ảnh (2.052). Bài "Workshop hands-on trâm máy JIZAI" (06/12) dẫn đầu với 4.820 người xem.' },
+      { kind: 'chu_y', area: 'bai', title: 'Bài chữ ít người xem', text: 'Bài chỉ có chữ đạt 820 người xem, thấp nhất trong các định dạng.' },
+      { kind: 'tot', area: 'quang_cao', title: 'Tin nhắn tư vấn hiệu quả', text: 'Chiến dịch tin nhắn composite có chi phí 17.500 đ / cuộc trò chuyện, MIR 2,1%.' },
+      { kind: 'xau', area: 'quang_cao', title: 'DIA-BURS lặp lại nhiều', text: 'Tần suất 3,4: mỗi người thấy quảng cáo hơn 3 lần, nên làm mới nội dung.' },
+      { kind: 'chu_y', area: 'tin_nhan', title: 'Trả lời chưa đủ nhanh', text: '67% khách mới được trả lời trong 15 phút, chưa đạt mức 90%. 3 cuộc đang chờ trả lời.' },
+      { kind: 'tot', area: 'tin_nhan', title: 'Khách hỏi giá JIZAI', text: '2 cuộc hỏi giá, nhiều nhất về trâm máy JIZAI; 4 khách nên được Sales gọi lại.' }],
+    actions: ['Đăng thêm 2 video hướng dẫn trâm máy JIZAI trong 2 tuần tới.', 'Làm mới hình quảng cáo DIA-BURS để giảm tần suất lặp.', 'Bật trả lời tự động ngoài giờ trên Meta Business Suite để giữ mức trả lời dưới 15 phút.'] }; }
+module.exports = { boot, media, adSum, GEN, msgs, msgOpen, digest };
