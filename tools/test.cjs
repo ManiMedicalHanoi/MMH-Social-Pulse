@@ -89,7 +89,15 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   // Bảng tin
   await pg.click('.tabs [data-v="feed"]'); await pg.waitForSelector('#feedList .post');
   const n0 = await pg.$$eval('#feedList .post', (a) => a.length);
-  ok('Bảng tin (bản đầy đủ): bài nổi bật + thẻ bài + cột tổng hợp + đánh giá bài', n0 >= 5 && (await pg.$$eval('.hl .hi', (a) => a.length)) >= 3 && await pg.isVisible('#rail') && (await pg.$$eval('.post .tags .vd', (a) => a.length)) >= 3);
+  ok('Bảng tin (bản đầy đủ): đầu Bảng tin + thẻ bài + cột tổng hợp (nhiều người xem nhất) + đánh giá bài', n0 >= 5 && await pg.isVisible('.fhead') && (await pg.$$eval('#rail .mini .mrk', (a) => a.length)) >= 3 && (await pg.$$eval('.post .tags .vd', (a) => a.length)) >= 3);
+  const ord = await pg.$$eval('#feedList .post .who span', (a) => a.slice(0, 3).map((x) => x.textContent));
+  ok('Bảng tin: bài mới nhất lên đầu, có nhãn Mới', /Mới/.test(ord[0]) && /Hôm nay/.test(ord[0]), JSON.stringify(ord));
+  const vtx = await pg.$$eval('.post .tags .vd', (a) => a.map((x) => x.textContent).join('|'));
+  ok('Đánh giá bài: chữ rõ nghĩa (thu hút / tương tác), không còn Cao / Thấp / Khá', /thu hút|Thu hút/.test(vtx) && /ương tác/.test(vtx) && !/(^|\|)(Cao|Thấp|Khá|Rất tốt|Trung bình)(\||$)/.test(vtx), vtx.slice(0, 200));
+  await pg.click('.tags [data-fsort], [data-fsort="reach"]').catch(() => {});
+  await pg.click('[data-fsort="reach"]'); await pg.waitForTimeout(150);
+  ok('Bảng tin: đổi thứ tự ⇒ có dòng nhắc bài mới có thể nằm dưới', await pg.isVisible('.fnote'));
+  await pg.click('.fnote [data-fsort="new"]'); await pg.waitForTimeout(150);
   await pg.selectOption('#f-pp', 'NK-TRAM-MAY'); await pg.waitForTimeout(500);
   const n1 = await pg.$$eval('#feedList .post', (a) => a.length);
   ok('Bảng tin: lọc theo sản phẩm', n1 >= 1 && n1 < n0, n0 + '→' + n1);

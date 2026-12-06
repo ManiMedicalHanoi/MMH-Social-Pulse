@@ -1,4 +1,7 @@
-/* MMH Social Pulse · v2.3 · 06/12/2026 (v1.0 05/12/2026)
+/* MMH Social Pulse · v2.4 · 06/12/2026 (v1.0 05/12/2026)
+   v2.4: khung xem bài — tóm tắt + sản phẩm xếp dọc (trước bị ép thành cột 1 chữ / dòng trên điện thoại); đánh giá bài đổi chữ rõ nghĩa
+   (Rất thu hút · Thu hút · Thu hút vừa · Ít thu hút + Tương tác rất tốt … Ít tương tác, VS); sao khách chặt hơn (4 đến 5 sao cần tín hiệu mua thật);
+   Bảng tin: bỏ dải "Nổi bật" ở đầu (sang cột phải), đầu Bảng tin ghi thứ tự đang xếp + nút đổi, nhãn Mới (24 giờ), khoảng không gồm hôm nay ⇒ báo; app mở qua đêm tự tải lại.
    v2.3: bỏ mục Sản phẩm riêng ⇒ Hiệu quả ▸ "Nội dung & sản phẩm" (người dùng: nút Sản phẩm lạc với các nút khác); thẻ số liệu kiểu báo cáo marketing:
          con số lớn, mũi tên tăng / giảm (dpill), biểu đồ nhỏ theo ngày (spark), thẻ chủ đề / sản phẩm có thanh so với mức chung của trang (meter); điện thoại gọn hơn.
    v2.0: bố cục lại toàn bộ theo yêu cầu người dùng (dễ hiểu cho người không rành công nghệ, ngôn ngữ trang trọng): 5 mục Tổng quan · Bài đăng · Sản phẩm · Khách hàng · Quảng cáo;
@@ -359,7 +362,10 @@ function drawViewer() {
   var h = '<div class="viewer" role="dialog" aria-modal="true"><div class="vmedia">' + media + "</div>" +
     '<div class="vside"><div class="ph"><div class="av ' + pageCls(p.pg) + '">' + esc(initials(pageName(p.pg))) + '</div><div class="who"><b>' + esc(pageName(p.pg)) + "</b><span>" + esc(when(p.d)) + "</span></div></div>" +
     '<div class="ph" style="padding-top:0"><div class="tags" style="margin-left:0;justify-content:flex-start"><span class="tg ' + p.g + '">' + GN[p.g] + "</span>" + (p.ad ? '<span class="tg ad">Quảng cáo</span>' : '<span class="tg fm">Tự nhiên</span>') + '<span class="tg fm">' + esc(FM[md.t] || md.t || "Chữ") + "</span></div></div>" +
-    (labOf(p) && labOf(p)[3] ? '<div class="labs">' + ic("info", 13) + "<span>" + esc(labOf(p)[3]) + "</span>" + (prods(p).length ? "<em>" + esc(prods(p).map(function (c) { return PNAME[c]; }).join(", ")) + "</em>" : "") + "</div>" : "") +
+    (function () { var c = vchips(p); return c ? '<div class="vrate">' + c + "</div>" : ""; })() +
+    (function () { var L = labOf(p), pr = prods(p); if (!(L && L[3]) && !pr.length) return "";
+      return '<div class="labs">' + (L && L[3] ? '<div class="lb1">' + ic("info", 13) + "<span>Tóm tắt nội dung</span></div><p>" + esc(L[3]) + "</p>" : "") +
+        (pr.length ? '<div class="lbp"><span>Sản phẩm</span>' + pr.map(function (c) { return "<i>" + esc(PNAME[c] || c) + "</i>"; }).join("") + "</div>" : "") + "</div>"; })() +
     (p.m ? '<div class="msg">' + esc(p.m) + "</div>" : "") +
     '<div class="vgrid">' + vg(nk(r), "Người xem") + vg(n0(p.im), "Lượt xem") + vg(n0(p.re), "Cảm xúc") + vg(n0(p.co), "Bình luận") + vg(n0(p.sh), "Chia sẻ") + vg(n0(p.cl), "Nhấp") +
     (num(p.vv) ? vg(n0(p.vv), "Lượt xem video") : "") + vg(pct(eng(p), r), "Tỷ lệ tương tác") +
@@ -496,7 +502,7 @@ function prods(p) { if (!p._pd) { var L = labOf(p); p._pd = L ? (L[2] ? L[2].spl
 function grp(p) { var L = labOf(p); if (L && GN[L[0]]) return L[0]; return p.g === "kh" && prods(p).length ? "sp" : p.g; }       // bài có tên sản phẩm MMH ⇒ nhóm Sản phẩm
 function fmt(p) { return (p.md && p.md.t) || p.t || "text"; }
 
-/* ═════════ v1.4 · MỨC THƯỜNG CỦA CHÍNH TRANG (dữ liệu 365 ngày) ⇒ Cao / Khá / Trung bình / Thấp ═════════ */
+/* ═════════ v1.4 · MỨC THƯỜNG CỦA CHÍNH TRANG (dữ liệu 365 ngày) ⇒ 4 mức (VS) ═════════ */
 function baseRows() {
   if (D._base) return D._base;
   var B = (D.base || []).map(function (r) { var L = D.lab && D.lab[r[0]]; return { id: r[0], pg: r[1], d: r[2], t: r[3], v: num(r[4]), re: num(r[5]), co: num(r[6]), sh: num(r[7]), cl: num(r[8]), g: L && GN[L[0]] ? L[0] : r[10], sp: num(r[11]), are: num(r[12]), an: num(r[13]), m: r[14] }; });
@@ -506,10 +512,20 @@ function baseRows() {
 function pctl(a, q) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }), i = (b.length - 1) * q, lo = Math.floor(i); return b[lo] + (b[Math.min(lo + 1, b.length - 1)] - b[lo]) * (i - lo); }
 function band(arr) { return arr.length >= 6 ? { p25: pctl(arr, .25), p50: pctl(arr, .5), p75: pctl(arr, .75), n: arr.length } : null; }
 /* inv = số càng thấp càng tốt (chi phí) */
-function verdict(v, bd, inv) {
+/* v2.4: chữ đánh giá nói rõ nghĩa (người dùng: "Cao / Thấp" khó hiểu) — 4 mức: 1/4 tốt nhất · trên mức thường · dưới mức thường · 1/4 kém nhất */
+var VS = {
+  reach: ["Rất thu hút", "Thu hút", "Thu hút vừa", "Ít thu hút"],
+  eng: ["Tương tác rất tốt", "Tương tác tốt", "Tương tác vừa", "Ít tương tác"],
+  click: ["Nhấp rất nhiều", "Nhấp tốt", "Nhấp vừa", "Ít người nhấp"],
+  res: ["Ra kết quả rất tốt", "Ra kết quả tốt", "Ra kết quả vừa", "Ít kết quả"],
+  gen: ["Vượt trội", "Trên mức thường", "Dưới mức thường", "Thấp hơn nhiều"],
+  cost: ["Rẻ hơn nhiều", "Rẻ hơn mức thường", "Đắt hơn mức thường", "Đắt hơn nhiều"]
+};
+function verdict(v, bd, inv, set) {
   if (!bd || v == null || !isFinite(v)) return { k: "na", t: "Chưa đủ dữ liệu so" };
+  var w = VS[set] || (inv ? VS.cost : VS.gen);
   var hi = inv ? v <= bd.p25 : v >= bd.p75, mid = inv ? v <= bd.p50 : v >= bd.p50, lo = inv ? v > bd.p75 : v < bd.p25;
-  return hi ? { k: "up", t: inv ? "Tốt (rẻ)" : "Cao" } : mid ? { k: "ok", t: "Khá" } : lo ? { k: "lo", t: inv ? "Đắt" : "Thấp" } : { k: "mid", t: "Trung bình" };
+  return hi ? { k: "up", t: w[0] } : mid ? { k: "ok", t: w[1] } : lo ? { k: "lo", t: w[3] } : { k: "mid", t: w[2] };
 }
 function vchip(vd) { return '<span class="vd ' + vd.k + '">' + esc(vd.t) + "</span>"; }
 function baseFor(f) { var pg = U.page; return baseRows().filter(function (b) { return (pg === "all" || b.pg === pg) && (!f || f(b)); }); }
@@ -697,7 +713,8 @@ function liveCheck() {
   api("spGen", {}).then(function (g) {
     if (!g || !g.ok) return;
     if (g.al) { AL.list = g.al; paintAlerts(); }
-    if (g.gen && D && g.gen !== D.gen && !LOADING) { ADS.key = ""; MSG.key = ""; load(false, true); }   // v1.9: máy chủ chỉ đổi gen khi số liệu thật sự đổi
+    var stale = D && D.to && D.to < dayStr(new Date()) && RG().to >= dayStr(new Date());   // v2.4: app mở qua đêm ⇒ dữ liệu dừng ở hôm qua
+    if (((g.gen && D && g.gen !== D.gen) || stale) && !LOADING) { ADS.key = ""; MSG.key = ""; load(false, true); }   // v1.9: máy chủ chỉ đổi gen khi số liệu thật sự đổi
   }, function () {});
 }
 setInterval(liveCheck, 60000);
@@ -775,7 +792,7 @@ function campTable(cs, bestBy) {
   return '<div class="tscroll"><table class="tb rk"><tr><th>Chiến dịch</th><th class="n w">Chi phí</th><th class="n">Kết quả</th><th class="n">Chi phí / KQ</th><th class="n">MIR</th><th class="n">Nhấp</th><th class="n">Chi phí / nhấp</th><th class="n">CTR</th><th>Thời gian</th></tr>' +
     L.map(function (c) { var grp = c.type !== lastT ? '<tr class="grp"><td colspan="9">Mục tiêu: ' + esc(resName(c.type)) + "</td></tr>" : ""; lastT = c.type;
       return grp + "<tr" + (win[c.id] ? ' class="win"' : "") + "><td>" + (win[c.id] ? '<span class="tg win">' + ic("trophy", 11) + "Hiệu quả nhất</span> " : "") + esc(c.name) + (c.warn ? ' <span class="warn" data-tip="Một người thấy quảng cáo quá 3 lần: nên đổi nội dung hoặc mở rộng tệp.">' + esc(c.warn) + "</span>" : "") + "</td>" +
-      '<td class="n w"><div class="cbar"><i style="width:' + (c.sp / spMax * 100) + '%"></i></div><b>' + money(c.sp) + '</b></td><td class="n">' + (c.n ? n0(c.n) : "·") + '</td><td class="n"><b>' + (c.n ? money(c.sp / c.n) : "·") + '</b></td><td class="n">' + (c.re && c.n ? pctS(c.n / c.re) + (mb ? " " + vchip(verdict(c.n / c.re, mb)) : "") : "·") + '</td><td class="n">' + nk(c.cl) + '</td><td class="n">' + (c.cl ? money(c.sp / c.cl) : "·") + '</td><td class="n">' + pct(c.cl, c.im) + "</td><td>" + ddmm(c.first) + " - " + ddmm(c.last) + "</td></tr>"; }).join("") + "</table></div>";
+      '<td class="n w"><div class="cbar"><i style="width:' + (c.sp / spMax * 100) + '%"></i></div><b>' + money(c.sp) + '</b></td><td class="n">' + (c.n ? n0(c.n) : "·") + '</td><td class="n"><b>' + (c.n ? money(c.sp / c.n) : "·") + '</b></td><td class="n">' + (c.re && c.n ? pctS(c.n / c.re) + (mb ? " " + vchip(verdict(c.n / c.re, mb, 0, "res")) : "") : "·") + '</td><td class="n">' + nk(c.cl) + '</td><td class="n">' + (c.cl ? money(c.sp / c.cl) : "·") + '</td><td class="n">' + pct(c.cl, c.im) + "</td><td>" + ddmm(c.first) + " - " + ddmm(c.last) + "</td></tr>"; }).join("") + "</table></div>";
 }
 
 /* ═════════ ô chọn khoảng thời gian ═════════ */
@@ -1040,7 +1057,17 @@ function postBand() { var k = U.page + "|" + (D.gen || ""); if (postBand.k !== k
 function postVerdict(p) {
   var bd = postBand(), r = reach(p);
   if (!bd || !r) return { k: "na", t: "Chưa đủ dữ liệu" };
-  return r >= bd.p75 ? { k: "up", t: "Rất tốt" } : r >= bd.p50 ? { k: "ok", t: "Khá" } : r >= bd.p25 ? { k: "mid", t: "Trung bình" } : { k: "lo", t: "Thấp" };
+  var w = VS.reach;
+  return r >= bd.p75 ? { k: "up", t: w[0] } : r >= bd.p50 ? { k: "ok", t: w[1] } : r >= bd.p25 ? { k: "mid", t: w[2] } : { k: "lo", t: w[3] };
+}
+/* tỷ lệ tương tác của 1 bài so với các bài của chính trang 12 tháng (chỉ bài ≥ 50 người xem) */
+function engBand() { var k = U.page + "|" + (D.gen || ""); if (engBand.k !== k) { engBand.k = k; engBand.v = band(baseFor(function (b) { return b.v >= 50; }).map(bER)); } return engBand.v; }
+function engVerdict(p) { var r = reach(p); if (r < 50) return { k: "na", t: "" }; return verdict(eng(p) / r, engBand(), 0, "eng"); }
+function engTip() { var bd = engBand(); return bd ? "Tỷ lệ tương tác (cảm xúc + bình luận + chia sẻ ÷ người xem) so với các bài của chính trang trong 12 tháng qua: bài điển hình " + pctS(bd.p50) + "; nhóm 1/4 bài tốt nhất từ " + pctS(bd.p75) + "; nhóm 1/4 thấp nhất dưới " + pctS(bd.p25) + "." : ""; }
+function vchips(p, one) {
+  var a = postVerdict(p), b = one ? { k: "na" } : engVerdict(p);
+  return (a.k === "na" ? "" : '<span class="vd ' + a.k + '" data-tip="' + esc(verdictTip(p)) + '">' + esc(a.t) + "</span>") +
+    (b.k === "na" ? "" : '<span class="vd ' + b.k + '" data-tip="' + esc(engTip()) + '">' + esc(b.t) + "</span>");
 }
 function verdictTip(p) { var bd = postBand(); return bd ? "So với các bài của chính trang trong 12 tháng qua: bài điển hình có " + nk(bd.p50) + " người xem; nhóm 1/4 bài tốt nhất từ " + nk(bd.p75) + " người xem trở lên; nhóm 1/4 bài thấp nhất dưới " + nk(bd.p25) + "." : ""; }
 
@@ -1061,8 +1088,7 @@ function filterBar(withSort) {
     h += '<div class="fbar"><div class="chips">' + chip("g", "all", "Mọi nhóm") + ["sp", "ev", "kh"].map(function (g) { return chip("g", g, GN[g], GC[g]); }).join("") + "</div>" +
       '<div class="chips">' + chip("ad", "all", "Mọi bài") + chip("ad", "yes", "Có quảng cáo") + chip("ad", "no", "Tự nhiên") + "</div>" +
       '<select class="sel" id="f-pp" aria-label="Sản phẩm"><option value="">Mọi sản phẩm</option>' + PRODS.map(function (x) { return '<option value="' + x[0] + '"' + (U.pp === x[0] ? " selected" : "") + ">" + esc(x[2]) + "</option>"; }).join("") + "</select>" +
-      '<select class="sel" id="f-fm" aria-label="Hình thức"><option value="">Mọi hình thức</option>' + ["photo", "album", "video", "link", "text"].map(function (t) { return '<option value="' + t + '"' + (U.fm === t ? " selected" : "") + ">" + FM[t] + "</option>"; }).join("") + "</select>" +
-      '<select class="sel" id="sort" aria-label="Sắp xếp"><option value="new">Mới nhất</option><option value="reach">Nhiều người xem nhất</option><option value="eng">Nhiều tương tác nhất</option></select></div>';
+      '<select class="sel" id="f-fm" aria-label="Hình thức"><option value="">Mọi hình thức</option>' + ["photo", "album", "video", "link", "text"].map(function (t) { return '<option value="' + t + '"' + (U.fm === t ? " selected" : "") + ">" + FM[t] + "</option>"; }).join("") + "</select>"  + '</div>';
   }
   return h;
 }
@@ -1084,16 +1110,26 @@ function renderFeed(keepInput) {
   else list.sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); });
   var GA = groupAvg();
   if (keepInput && $("feedList")) { $("feedList").innerHTML = feedHTML(list, GA); $("rail").innerHTML = railHTML(GA); wirePosts(); return; }
-  var top = postsIn({ allG: true, allAd: true, noQ: true }).slice().sort(function (a, b) { return reach(b) - reach(a); }).slice(0, 8);
+  /* v2.4 (người dùng: "không thấy bài mới nhất, hiện bài hôm trước"): dải "Nổi bật" (xếp theo người xem) chuyển sang cột phải,
+     đầu Bảng tin = dòng thứ tự + giờ lấy số liệu; khoảng đang xem không gồm hôm nay ⇒ báo + nút xem bài mới nhất */
+  var today = dayStr(new Date()), rg = RG();
   var h = warnBox() + filterBar(true) +
-    '<div class="cols"><section>' + (top.length ? "<h3>Nổi bật · " + esc(RG().label) + "</h3>" + '<div class="hl">' + top.map(function (p, i) {
-      var img = p.md && (p.md.p || (p.md.im || [])[0]);
-      return '<button class="hi" data-open="' + esc(p.id) + '">' + (img ? '<img loading="lazy" src="' + esc(img) + '" alt="">' : '<div class="txt">' + esc(String(p.m).slice(0, 120)) + "</div>") +
-        '<span class="rk">#' + (i + 1) + '</span><div class="ov"><b>' + nk(reach(p)) + "</b><span>người xem · " + ddmm(p.d) + "</span></div></button>";
-    }).join("") + "</div>" : "") +
+    '<div class="cols"><section>' + feedHead(list, rg, today) +
     '<div class="feed" id="feedList">' + feedHTML(list, GA) + '</div></section><aside class="rail" id="rail">' + railHTML(GA) + "</aside></div>";
   $("main").innerHTML = h;
-  wireFilters(); wirePosts();
+  wireFilters(); wirePosts(); wireFeedHead();
+}
+var SORTN = { "new": "Mới nhất trước", reach: "Nhiều người xem nhất trước", eng: "Nhiều tương tác nhất trước" };
+function feedHead(list, rg, today) {
+  var h = '<div class="fhead"><div class="fh1"><b>' + esc(SORTN[U.sort] || SORTN["new"]) + "</b><span>" + n0(list.length) + " bài · " + esc(rg.label) + "</span></div>" +
+    '<div class="seg fsort">' + ["new", "reach", "eng"].map(function (k) { return '<button data-fsort="' + k + '"' + (U.sort === k ? ' class="on"' : "") + ">" + ["Mới nhất", "Nhiều người xem", "Nhiều tương tác"][["new", "reach", "eng"].indexOf(k)] + "</button>"; }).join("") + "</div></div>";
+  if (rg.to < today) h += '<div class="fnote">Khoảng đang xem kết thúc ngày ' + esc(ddmm(rg.to)) + ", chưa gồm các bài từ hôm đó tới nay. " + '<button class="lk" data-fnow="1">Xem bài mới nhất</button></div>';
+  else if (U.sort !== "new" && list.length) h += '<div class="fnote">Đang xếp theo ' + (U.sort === "reach" ? "số người xem" : "tương tác") + ", bài mới đăng có thể nằm dưới. " + '<button class="lk" data-fsort="new">Xếp mới nhất trước</button></div>';
+  return h;
+}
+function wireFeedHead() {
+  document.querySelectorAll("#main [data-fsort]").forEach(function (b) { b.onclick = function () { U.sort = b.getAttribute("data-fsort"); saveUI(); render(); }; });
+  var n = document.querySelector("#main [data-fnow]"); if (n) n.onclick = function () { U.rk = "28"; U.from = ""; U.to = ""; U.sort = "new"; saveUI(); if (covered()) render(); else load(false); };
 }
 function feedHTML(list, GA) {
   if (!list.length) return '<div class="card empty">Không có bài nào khớp bộ lọc.</div>';
@@ -1115,8 +1151,8 @@ function postHTML(p, GA) {
   var long = String(p.m || "").length > 260 || (String(p.m).match(/\n/g) || []).length > 4;
   var fm = (p.md && p.md.t) || "text";
   return '<article class="post" id="p-' + esc(p.id) + '"><div class="ph"><div class="av ' + pageCls(p.pg) + '">' + esc(initials(pageName(p.pg))) + "</div>" +
-    '<div class="who"><b>' + esc(pageName(p.pg)) + "</b><span>" + esc(when(p.d)) + "</span></div>" +
-    '<div class="tags"><span class="tg ' + p.g + '">' + GN[p.g] + "</span>" + (p.ad ? '<span class="tg ad">Quảng cáo</span>' : "") + '<span class="tg fm">' + esc(FM[fm] || fm) + "</span>" + (function () { var v = postVerdict(p); return v.k === "na" ? "" : '<span class="vd ' + v.k + '" data-tip="' + esc(verdictTip(p)) + '">' + v.t + "</span>"; })() + "</div></div>" +
+    '<div class="who"><b>' + esc(pageName(p.pg)) + "</b><span>" + (Date.now() - pd(p.d) < 864e5 ? '<i class="nw">Mới</i>' : "") + esc(when(p.d)) + "</span></div>" +
+    '<div class="tags"><span class="tg ' + p.g + '">' + GN[p.g] + "</span>" + (p.ad ? '<span class="tg ad">Quảng cáo</span>' : "") + '<span class="tg fm">' + esc(FM[fm] || fm) + "</span>" + vchips(p) + "</div></div>" +
     (p.m ? '<div class="msg' + (long ? " cl" : "") + '">' + esc(p.m) + "</div>" + (long ? '<button class="more" data-more="1">Xem thêm</button>' : "") : "") +
     mediaHTML(p) + statsHTML(p) + cmpHTML(p, GA) + adHTML(p) +
     '<div class="pf"><button data-open="' + esc(p.id) + '">' + ic("open", 14) + "Xem chi tiết</button>" +
@@ -1125,11 +1161,15 @@ function postHTML(p, GA) {
 }
 function railHTML(GA) {
   var all = postsIn({ allG: true, allAd: true, noQ: true });
+  var top = all.slice().sort(function (a, b) { return reach(b) - reach(a); }).slice(0, 5);
+  var hx = top.length ? '<div class="card pad"><h3>Nhiều người xem nhất · ' + esc(RG().label) + "</h3>" + top.map(function (p, i) {
+    return '<div class="mini" data-open="' + esc(p.id) + '"><span class="mrk">' + (i + 1) + "</span>" + miniImg(p) + '<div style="flex:1;min-width:0"><div class="t">' + esc(String(p.m || "(không có chữ)").slice(0, 110)) + '</div><div class="m">' + esc(pageName(p.pg).replace("MANI ", "")) + " · " + ddmm(p.d) + " · <b>" + nk(reach(p)) + "</b> người xem</div></div></div>"; }).join("") + "</div>" : "";
   var adP = all.filter(function (p) { return p.ad; });
   var h = '<div class="card pad"><h3>' + esc(RG().label) + "</h3>" + '<div class="rows">' +
     rw("Bài đăng", n0(all.length)) + rw("Người xem (cộng các bài)", nk(all.reduce(function (s, p) { return s + reach(p); }, 0))) +
     rw("Tương tác", nk(all.reduce(function (s, p) { return s + eng(p); }, 0))) + rw("Bài có quảng cáo", adP.length + " / " + all.length) +
     rw("Chi phí quảng cáo theo bài", money(adP.reduce(function (s, p) { return s + num(p.ad.sp); }, 0))) + "</div></div>";
+  h = hx + h;
   h += '<div class="card pad"><h3>Hiệu quả theo nhóm bài</h3>' + ["sp", "ev", "kh"].map(function (g) {
     var maxR = Math.max(GA.sp.reach, GA.ev.reach, GA.kh.reach) || 1;
     return '<div style="margin:6px 0 12px"><div class="rw"><b style="color:' + GC[g] + '">' + GN[g] + "</b><span>" + GA[g].n + " bài</span></div>" +
@@ -1214,13 +1254,13 @@ function metricsCard(P, A, rg) {
   var rows = MET.map(function (m) {
     var k = m[0], v = cur[k], vd;
     if (k === "fq") vd = v == null ? { k: "na", t: "Không có quảng cáo" } : v > 3 ? { k: "lo", t: "Cao, dễ nhàm" } : v >= 1.5 ? { k: "ok", t: "Hợp lý" } : { k: "mid", t: "Thấp" };
-    else vd = v == null ? { k: "na", t: "Không có số liệu" } : verdict(v, bd[k], inv[k]);
+    else vd = v == null ? { k: "na", t: "Không có số liệu" } : verdict(v, bd[k], inv[k], { er: "eng", rpp: "reach", ctrp: "click", ctr: "click", mir: "res" }[k]);
     var norm = k === "fq" ? "1,5 đến 3" : bd[k] ? fmtv[k](bd[k].p50) : "·";
     return "<tr><td><b>" + esc(m[1]) + '</b><div class="m">' + esc(m[2]) + '</div></td><td class="n"><b>' + (v == null ? "·" : fmtv[k](v)) + '</b></td><td class="n">' + norm + "</td><td>" + vchip(vd) + "</td></tr>";
   }).join("");
   return '<div class="card pad"><div class="chd"><h3>Đọc nhanh chỉ số</h3><span class="sm">So với mức thường của chính trang trong 12 tháng qua' + (live ? "" : " · quảng cáo đang dùng số theo ngày, chờ số cả khoảng") + "</span></div>" +
     '<div class="tscroll"><table class="tb met"><tr><th>Chỉ số</th><th class="n">Khoảng này</th><th class="n">Mức thường</th><th>Đánh giá</th></tr>' + rows + "</table></div>" +
-    '<p class="sm">Cao = thuộc 25% tốt nhất của trang · Khá = trên mức thường · Trung bình = dưới mức thường · Thấp = thuộc 25% kém nhất.</p></div>';
+    '<p class="sm">Mức cao nhất = thuộc 1/4 tốt nhất của trang · mức 2 = trên mức thường · mức 3 = dưới mức thường · mức thấp nhất = thuộc 1/4 kém nhất.</p></div>';
 }
 var TOPG = "all", TOPM = "reach";
 function topBlock(P) {
@@ -1269,7 +1309,7 @@ function renderProd() {
       var ad = L.filter(function (p) { return p.ad; }), asp = ad.reduce(function (s, p) { return s + num(p.ad.sp); }, 0), are = ad.reduce(function (s, p) { return s + num(p.ad.re); }, 0), an = ad.reduce(function (s, p) { return s + num(p.ad.n); }, 0);
       var best = L.slice().sort(function (a, b) { return reach(b) - reach(a); })[0];
       if (!L.length) return '<div class="pcard empty0"><b>' + esc(x[2]) + '</b><span class="sm">Chưa có bài trong khoảng này</span></div>';
-      return scard({ attr: 'data-pc="' + x[0] + '"', on: PROD_OPEN === x[0], title: x[2], n: L.length, med: st.med, base: aAll.med, mx: mxp, er: st.er, erv: verdict(st.er, bd),
+      return scard({ attr: 'data-pc="' + x[0] + '"', on: PROD_OPEN === x[0], title: x[2], n: L.length, med: st.med, base: aAll.med, mx: mxp, er: st.er, erv: verdict(st.er, bd, 0, "eng"),
         ad: ad.length ? money(asp) + " · MIR " + (are ? pctS(an / are) : "·") : "Chưa chạy", best: best });
     }).join("") + (empP.length ? '<div class="pempty">Chưa có bài trong khoảng này: ' + esc(empP.join(" · ")) + "</div>" : "") + "</div>";
     if (PRODS.some(function (x) { return x[1] === sp && x[0] === PROD_OPEN; })) h += prodList(by[PROD_OPEN] || [], PNAME[PROD_OPEN]);
@@ -1299,8 +1339,8 @@ function renderSubj() {
   var tm = x.med / Math.max(1, a.med);
   h += '<div class="kpis k6">' +
     '<div class="kpi"><span>Bài đăng</span><b>' + S.length + '</b><em class="mut">' + pct(S.length, A.length) + " số bài của trang</em></div>" +
-    '<div class="kpi"><span>Người xem bài điển hình</span><b>' + nk(x.med) + "</b>" + vchip(verdict(x.med, bdr)) + (tm >= 0.95 && tm <= 1.05 ? '<span class="dl"><em class="dp mut">≈ mức chung</em><small>của trang</small></span>' : '<span class="dl"><em class="dp ' + (tm >= 1 ? "up" : "down") + '">' + ARW[tm >= 1 ? "up" : "down"] + (tm >= 1 ? "×" + xTimes(x.med, a.med) : Math.round((1 - tm) * 100) + "%") + "</em><small>" + (tm >= 1 ? "so với" : "thấp hơn") + " mức chung của trang</small></span>") + "</div>" +
-    '<div class="kpi"><span>Tỷ lệ tương tác</span><b>' + pctS(x.er) + "</b>" + vchip(verdict(x.er, bd)) + '<em class="mut">Trang: ' + pctS(a.er) + "</em></div>" +
+    '<div class="kpi"><span>Người xem bài điển hình</span><b>' + nk(x.med) + "</b>" + vchip(verdict(x.med, bdr, 0, "reach")) + (tm >= 0.95 && tm <= 1.05 ? '<span class="dl"><em class="dp mut">≈ mức chung</em><small>của trang</small></span>' : '<span class="dl"><em class="dp ' + (tm >= 1 ? "up" : "down") + '">' + ARW[tm >= 1 ? "up" : "down"] + (tm >= 1 ? "×" + xTimes(x.med, a.med) : Math.round((1 - tm) * 100) + "%") + "</em><small>" + (tm >= 1 ? "so với" : "thấp hơn") + " mức chung của trang</small></span>") + "</div>" +
+    '<div class="kpi"><span>Tỷ lệ tương tác</span><b>' + pctS(x.er) + "</b>" + vchip(verdict(x.er, bd, 0, "eng")) + '<em class="mut">Trang: ' + pctS(a.er) + "</em></div>" +
     '<div class="kpi"><span>Tổng người xem · tương tác</span><b>' + nk(x.reach) + '</b><em class="mut">' + nk(x.eng) + " tương tác</em></div>" +
     '<div class="kpi"><span>Quảng cáo theo bài</span><b>' + (ad.length ? money(asp) : "·") + '</b><em class="mut">' + (ad.length ? ad.length + " bài · MIR " + (are ? pctS(an / are) : "·") : "Chưa chạy") + "</em></div>" +
     '<div class="kpi"><span>Khách nhắn hỏi</span><b>' + (Q && Q.L ? Q.L.length : "·") + '</b><em class="mut">' + (Q && Q.L ? Q.hi + " khách 4 đến 5 sao" : Q && Q.wait ? "Đang đọc…" : "Không áp dụng") + "</em></div></div>";
@@ -1362,7 +1402,7 @@ function subjCards(P) {
     var mx = scale(X.filter(function (o) { return o.L.length; }).map(function (o) { return o.st.med; }), a.med);
     var emp = X.filter(function (o) { return !o.L.length; }).map(function (o) { return o.x[1]; });
     return X.filter(function (o) { return o.L.length; }).map(function (o) {
-      return scard({ attr: 'data-sj="' + o.x[0] + '"', title: o.x[1], n: o.L.length, med: o.st.med, base: a.med, mx: mx, er: o.st.er, erv: verdict(o.st.er, bd), sub: o.x[2] });
+      return scard({ attr: 'data-sj="' + o.x[0] + '"', title: o.x[1], n: o.L.length, med: o.st.med, base: a.med, mx: mx, er: o.st.er, erv: verdict(o.st.er, bd, 0, "eng"), sub: o.x[2] });
     }).join("") + (emp.length ? '<div class="pempty">Chưa có bài trong khoảng này: ' + esc(emp.join(" · ")) + "</div>" : "");
   };
   return '<h3 class="sec">Theo chủ đề</h3><p class="sm hint">Thanh xanh: người xem của bài điển hình trong nhóm. Vạch đứng: mức chung của trang. Bấm 1 thẻ để xem phân tích đầy đủ.</p><div class="pgrid">' + set(["sp", "ev", "kh"].map(function (g) { return ["g:" + g, GN[g]]; })) + "</div>" +
@@ -1681,9 +1721,14 @@ function wireMseg() { document.querySelectorAll("#main [data-ms]").forEach(funct
 /* ═════════ SAO: mức quan tâm mua hàng của khách (1 đến 5 sao) ═════════ */
 function stars(c) {
   if (c._st) return c._st;
-  var ai = c.ai || {}, s = interest(c).score;
+  var ai = c.ai || {}, I = interest(c), s = I.score, g = I.g || {};
   if (ai.t === "spam" || ai.t === "hop") return (c._st = 1);
-  return (c._st = s >= 10 ? 5 : s >= 7 ? 4 : s >= 4 ? 3 : s >= 2 ? 2 : 1);
+  /* v2.4 (người dùng: "đa số khách 4 đến 5 sao, không có khác biệt"): 4 đến 5 sao phải có tín hiệu mua thật, không chỉ cộng điểm
+     5 sao = hỏi mua / đặt hàng + để lại liên hệ hoặc quay lại nhắn · 4 sao = hỏi mua, hoặc hỏi giá + để lại liên hệ
+     3 sao = hỏi giá hoặc hỏi chi tiết sản phẩm · 2 sao = có hỏi về sản phẩm · 1 sao = còn lại; Claude đánh giá chưa có ý định mua ⇒ tối đa 2 sao */
+  var n = g.buy && (g.contact || g.back) && s >= 9 ? 5 : (g.buy || (g.price && g.contact)) && s >= 7 ? 4 : (g.price || g.detail) && s >= 4 ? 3 : s >= 2 ? 2 : 1;
+  if (ai.need === "thap" && n > 2) n = 2;
+  return (c._st = n);
 }
 var STAR_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.6l2.55 5.3 5.85.85-4.25 4.1 1 5.8L10 14.9l-5.15 2.75 1-5.8L1.6 7.75l5.85-.85z"/></svg>';
 function starHtml(n, big) {
@@ -1747,10 +1792,13 @@ function interest(c) {
   if (c._in) return c._in;
   var ai = c.ai || {}, asp = ai.asp || [], W = [], add = function (p, t) { W.push([p, t]); };
   if (ai.t === "spam" || ai.t === "hop") { return (c._in = { score: 0, lv: "thap", why: [[0, ai.t === "spam" ? "Tin rác, quảng cáo dịch vụ, không phải khách mua hàng" : "Liên hệ hợp tác hoặc tuyển dụng, không phải khách mua hàng"]] }); }
-  if (asp.indexOf("muahang") >= 0 || ai.t === "mua" || ai.t === "npp") add(4, "Hỏi mua, đặt hàng hoặc hỏi nơi mua, đại lý");
-  if (asp.indexOf("gia") >= 0 || ai.t === "gia") add(3, "Hỏi giá hoặc chương trình khuyến mãi");
-  if (c.ph) add(3, "Để lại số điện thoại"); else if (c.ml) add(2, "Để lại email");
+  var G = {};
+  if (asp.indexOf("muahang") >= 0 || ai.t === "mua" || ai.t === "npp") { G.buy = 1; add(4, "Hỏi mua, đặt hàng hoặc hỏi nơi mua, đại lý"); }
+  if (asp.indexOf("gia") >= 0 || ai.t === "gia") { G.price = 1; add(3, "Hỏi giá hoặc chương trình khuyến mãi"); }
+  if (c.ph) { G.contact = 1; add(3, "Để lại số điện thoại"); } else if (c.ml) { G.contact = 1; add(2, "Để lại email"); }
+  if (c.rn >= 2) G.back = 1;
   var det = asp.filter(function (a) { return /congdung|tinhnang|cachdung|quycach|sosanh|daotao/.test(a); });
+  if (det.length) G.detail = 1;
   if (det.length) add(2, "Hỏi chi tiết sản phẩm: " + det.map(function (a) { return ASPN[a]; }).join(", "));
   if ((ai.p || []).length) add(1, "Nhắc tới sản phẩm MMH: " + ai.p.map(function (p) { return PNAME[p] || p; }).join(", "));
   if (c.rn >= 3) add(3, "Nhắn tin " + c.rn + " đợt (khách quay lại nhiều lần)"); else if (c.rn === 2) add(2, "Nhắn tin 2 đợt");
@@ -1759,7 +1807,7 @@ function interest(c) {
   if (ai.need === "cao") add(2, "Claude đánh giá có nhu cầu mua rõ ràng"); else if (ai.need === "thap") add(-2, "Claude đánh giá chưa có ý định mua");
   var s = W.reduce(function (t, x) { return t + x[0]; }, 0);
   if (!c.ai) W.push([0, "Nội dung tin nhắn chưa được phân tích, điểm có thể còn thiếu"]);
-  return (c._in = { score: s, lv: s >= 7 ? "cao" : s >= 4 ? "vua" : "thap", why: W });
+  return (c._in = { score: s, lv: s >= 7 ? "cao" : s >= 4 ? "vua" : "thap", why: W, g: G });
 }
 function lvChip(c) { return starHtml(stars(c)); }
 function cname(c) { return c.nm || "Khách " + String(c.cu).slice(-5); }
@@ -1835,9 +1883,10 @@ function renderCust(keep) {
   document.querySelectorAll("#main [data-cpp]").forEach(function (b) { b.onclick = function () { CF.pp = b.getAttribute("data-cpp"); CF.n = 50; renderCust(); }; });
 }
 function wireCustMore() { var b = $("cmore"); if (b) b.onclick = function () { CF.n += 50; renderCust(true); }; }
-var STARN = ["", "Chưa có ý định mua", "Mới hỏi qua", "Đang tìm hiểu", "Quan tâm rõ", "Rất quan tâm, sẵn sàng mua"];
-function starNote() { return "Số sao thể hiện mức quan tâm mua hàng, chấm theo nội dung khách đã nhắn: hỏi mua, hỏi giá, để lại số điện thoại, hỏi chi tiết sản phẩm, quay lại nhắn nhiều lần."; }
-function irule() { return '<div class="rule"><p>' + esc(starNote()) + '</p><div class="lvrow">' + [5, 4, 3, 2, 1].map(function (n) { return "<span>" + starHtml(n) + esc(STARN[n]) + "</span>"; }).join("") + "</div></div>"; }
+var STARN = ["", "Chưa có nhu cầu", "Hỏi qua", "Đang tìm hiểu, hỏi giá", "Có ý định mua", "Sẵn sàng mua"];
+var STARC = ["", "Chưa hỏi gì về sản phẩm, hoặc chưa có ý định mua", "Có nhắc tới sản phẩm", "Hỏi giá hoặc hỏi chi tiết sản phẩm", "Hỏi mua, hoặc hỏi giá và để lại số điện thoại", "Hỏi mua và để lại số điện thoại hoặc quay lại nhắn nhiều lần"];
+function starNote() { return "Số sao thể hiện mức sẵn sàng mua hàng, chấm theo nội dung khách đã nhắn. Chỉ khách hỏi mua hoặc vừa hỏi giá vừa để lại số điện thoại mới được 4 đến 5 sao."; }
+function irule() { return '<div class="rule"><p>' + esc(starNote()) + '</p><div class="lvrow">' + [5, 4, 3, 2, 1].map(function (n) { return '<span title="' + esc(STARC[n]) + '">' + starHtml(n) + "<b>" + esc(STARN[n]) + "</b><small>" + esc(STARC[n]) + "</small></span>"; }).join("") + "</div></div>"; }
 function storeNote() {
   return '<div class="rule"><ul class="tips"><li class="ok">Tin nhắn được máy chủ đọc từ Facebook mỗi 15 phút và lưu vào Google Sheet "MMH Social Pulse" (tài khoản công ty mmh.product, không chia sẻ ra ngoài), gồm tên khách, nội dung và thời gian từng tin. Facebook chỉ cho đọc khoảng 20 tin gần nhất của mỗi cuộc trò chuyện, nên hệ thống lưu lại các tin cũ để giữ đủ lịch sử.</li>' +
     '<li class="ok">Số điện thoại và email trong tin nhắn được che khi lưu và khi gửi cho Claude phân tích. Khi cần liên hệ, bấm "Xem nội dung gốc trên Facebook" trong hồ sơ khách, hoặc ghi số liên hệ vào lịch sử chăm sóc.</li>' +
@@ -1938,7 +1987,7 @@ function careDel(c, id, b) {
 
 /* ═════════ CÁCH ĐỌC SỐ LIỆU (nút ? trên thanh trên cùng) ═════════ */
 var HELP = [
-  ["post", "Đánh giá bài đăng: Rất tốt, Khá, Trung bình, Thấp", "Mỗi bài được so với các bài của chính trang trong 12 tháng qua, theo số người xem. Xếp tất cả bài từ ít đến nhiều người xem rồi chia làm 4 phần bằng nhau: Rất tốt = thuộc 1/4 số bài nhiều người xem nhất; Khá = trên mức của bài điển hình; Trung bình = dưới mức bài điển hình; Thấp = thuộc 1/4 số bài ít người xem nhất. Bài điển hình là bài đứng ở giữa danh sách (một nửa số bài cao hơn, một nửa thấp hơn); cách so này không bị một bài quá nổi hoặc quá kém làm lệch."],
+  ["post", "Đánh giá bài đăng: thu hút và tương tác", "Mỗi bài được so với các bài của chính trang trong 12 tháng qua theo 2 tiêu chí. Thu hút (theo số người xem): xếp tất cả bài từ ít đến nhiều người xem rồi chia làm 4 phần bằng nhau: Rất thu hút = thuộc 1/4 số bài nhiều người xem nhất; Thu hút = trên mức bài điển hình; Thu hút vừa = dưới mức bài điển hình; Ít thu hút = thuộc 1/4 số bài ít người xem nhất. Tương tác (cảm xúc + bình luận + chia sẻ ÷ người xem, chỉ xét bài từ 50 người xem): Tương tác rất tốt · Tương tác tốt · Tương tác vừa · Ít tương tác, chia 4 phần cùng cách. Bài điển hình là bài đứng ở giữa danh sách (một nửa số bài cao hơn, một nửa thấp hơn)."],
   ["reach", "Người xem, người tiếp cận", "Người xem của một bài là số người đã thấy bài đó. Người tiếp cận trang là số người thấy bất kỳ nội dung nào của trang trong ngày, cộng các ngày trong kỳ (một người thấy trang 3 ngày được tính 3 lần)."],
   ["eng", "Lượt tương tác, tỷ lệ tương tác", "Tương tác gồm cảm xúc, bình luận, chia sẻ và nhấp vào bài. Tỷ lệ tương tác = tương tác chia cho người xem; tỷ lệ cao cho thấy bài chạm đúng người quan tâm."],
   ["cmp", "So với kỳ trước", "Kỳ trước là khoảng thời gian liền trước, có cùng số ngày. Ví dụ đang xem 28 ngày qua thì kỳ trước là 28 ngày trước đó. Thay đổi dưới 3% được ghi là tương đương."],
@@ -2031,8 +2080,8 @@ function xlsx(only) {
             (ai.asp || []).map(function (a) { return ASPN[a] || a; }).join(", "), ai.dt || "", KHN[ai.kh || "khac"], SRCN[(c.src && c.src.k) || ""], (c.src && c.src.c) || "", c.a, c.b, c.rn, c.nk, waiting(c) ? "Có" : ""]
             .concat(can ? [c.st || "", c.cn || 0, c.cl ? c.cl.at + " · " + c.cl.by + " · " + c.cl.kind + (c.cl.text ? ": " + c.cl.text : "") : "", c.next || ""] : []); }))),
           [24, 18, 16, 60, 34, 34, 40, 18, 20, 26, 16, 16, 8, 10, 10, 18, 10, 50, 14]);
-        add("Cách tính", [["Số sao của khách"], [starNote()]].concat([5, 4, 3, 2, 1].map(function (n) { return [n + " sao: " + STARN[n]]; })).concat([[], ["Đợt nhắn tin: các ngày khách nhắn cách nhau không quá " + (CU.d.gap || 2) + " ngày tính là một đợt."], [],
-          ["Đánh giá bài đăng: so với các bài của chính trang trong 12 tháng qua. Rất tốt = 1/4 số bài nhiều người xem nhất; Khá = trên bài điển hình; Trung bình = dưới bài điển hình; Thấp = 1/4 số bài ít người xem nhất."]]), [70, 8]);
+        add("Cách tính", [["Số sao của khách"], [starNote()]].concat([5, 4, 3, 2, 1].map(function (n) { return [n + " sao: " + STARN[n] + " (" + STARC[n] + ")"]; })).concat([[], ["Đợt nhắn tin: các ngày khách nhắn cách nhau không quá " + (CU.d.gap || 2) + " ngày tính là một đợt."], [],
+          ["Đánh giá bài đăng (thu hút): so với các bài của chính trang trong 12 tháng qua theo số người xem. Rất thu hút = 1/4 số bài nhiều người xem nhất; Thu hút = trên bài điển hình; Thu hút vừa = dưới bài điển hình; Ít thu hút = 1/4 số bài ít người xem nhất."]]), [70, 8]);
       }
       X.writeFile(wb, "MMH_Social_Pulse_" + (only === "cust" ? "Khach_hang_" : "") + rg.from + "_" + rg.to + ".xlsx");
       if (btn) btn.disabled = false; toast("Đã tải file Excel.");
@@ -2196,7 +2245,7 @@ function calCard(p, M, compact) {
   var im = thumb(p), N = calNotes(p, M), L = labOf(p), vd = postVerdict(p);
   return '<article class="ccard' + (compact ? " cpt" : "") + '"><button class="ccimg" data-cp="' + esc(p.id) + '">' + (im ? '<img loading="lazy" src="' + esc(im) + '" alt="">' : '<span class="ctx">' + esc(String(p.m || "").slice(0, 120)) + "</span>") +
     ((M[p.id] || {}).rk ? '<b class="crk r' + M[p.id].rk + '">' + M[p.id].rk + "</b>" : "") + ((M[p.id] || {}).hot ? '<i class="chot">' + STAR_S + "</i>" : "") + (fmt(p) === "video" ? '<i class="cvid">' + ic("play", 12) + "</i>" : "") + "</button>" +
-    '<div class="ccb"><div class="ccm"><span class="pg ' + pageCls(p.pg) + '">' + esc(pageName(p.pg).replace("MANI ", "")) + "</span><span>" + esc(String(p.d).slice(11, 16)) + '</span><span class="tg ' + grp(p) + '">' + esc(GN[grp(p)]) + "</span>" + (vd.k !== "na" ? '<span class="vd ' + vd.k + '">' + vd.t + "</span>" : "") + "</div>" +
+    '<div class="ccb"><div class="ccm"><span class="pg ' + pageCls(p.pg) + '">' + esc(pageName(p.pg).replace("MANI ", "")) + "</span><span>" + esc(String(p.d).slice(11, 16)) + '</span><span class="tg ' + grp(p) + '">' + esc(GN[grp(p)]) + "</span>" + vchips(p, compact) + "</div>" +
     '<p class="cct">' + esc(String(p.m || "(Bài không có chữ)").replace(/\s+/g, " ").slice(0, compact ? 110 : 220)) + "</p>" +
     (N.length ? '<ul class="cnote">' + N.slice(0, compact ? 2 : 4).map(function (n) { return '<li class="' + n[0] + '">' + esc(n[1]) + "</li>"; }).join("") + "</ul>" : "") +
     (!compact && L && L[3] ? '<p class="clab">' + esc(L[3]) + "</p>" : "") +
@@ -2211,7 +2260,7 @@ function calWire() {
   W.querySelectorAll("[data-cv2]").forEach(function (b) { b.onclick = function () { var v = b.getAttribute("data-cv2"); if (v === CAL.v) return;
     if (v === "w") CAL.wk = monOf(CAL.sel && CAL.sel.slice(0, 7) === CAL.ym ? CAL.sel : CAL.ym === ymOf(dayStr(new Date())) ? dayStr(new Date()) : CAL.ym + "-01"); else CAL.ym = ymOf(addD(CAL.wk, 3));
     CAL.v = v; calDraw(); }; });
-  W.querySelectorAll("[data-cpg]").forEach(function (b) { b.onclick = function () { U.page = b.getAttribute("data-cpg"); saveUI(); postBand.k = ""; calDraw(); }; });
+  W.querySelectorAll("[data-cpg]").forEach(function (b) { b.onclick = function () { U.page = b.getAttribute("data-cpg"); saveUI(); postBand.k = ""; engBand.k = ""; calDraw(); }; });
   W.querySelectorAll("[data-cp]").forEach(function (b) { b.onclick = function (e) { if (isMob() && b.closest(".cday")) return; e.stopPropagation(); openPost(b.getAttribute("data-cp")); }; });   // điện thoại: chạm ô ngày ⇒ danh sách bài của ngày
   W.querySelectorAll(".cday[data-cd]").forEach(function (c) { c.onclick = function () { CAL.sel = c.getAttribute("data-cd");
     if (!c.classList.contains("has")) return calDraw();
