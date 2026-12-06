@@ -45,4 +45,27 @@ function adSum(q) { return { ok: true, from: q.from, to: q.to, acct: [{ acct: '8
     { id: 'c2', name: 'DIA-BURS Q4', sp: 850000, re: 1400, im: 4800, fq: 3.4, cl: 171, n: 171, type: 'link_click' },
     { id: 'c3', name: 'Tin nhắn tư vấn composite', sp: 630000, re: 1700, im: 2300, fq: 1.4, cl: 54, n: 36, type: 'onsite_conversion.messaging_conversation_started_7d' }] }; }
 function media(ids) { const o = {}; String(ids || '').split(',').forEach((id) => { if (id) o[id] = { p: I('al4'), t: 'photo', v: '', im: [] }; }); return { ok: true, md: o }; }
-module.exports = { boot, media, adSum, GEN };
+/* tin nhắn GIẢ (đã ẩn tên / SĐT như máy chủ) */
+const CV = [
+  [DENT, 0, 'gia', ['NK-TRAM-MAY'], 'cao', 'Khách hỏi giá trâm máy JIZAI và chiết khấu khi mua 10 vỉ; trang đã gửi báo giá.', true, [['k', 'Chào shop, cho em hỏi giá trâm JIZAI ạ'], ['p', 'Dạ chào anh/chị, MMH gửi báo giá ạ. Anh/chị cho xin [SĐT] để Sales tư vấn'], ['k', 'Mua 10 vỉ có chiết khấu không ạ']]],
+  [DENT, 1, 'npp', ['NK-COMPOSITE'], 'cao', 'Phòng khám ở Đà Nẵng hỏi nơi mua composite ManiFill; trang chưa trả lời.', true, [['k', 'Ở Đà Nẵng mua composite MANI ở đâu ạ?']]],
+  [OPH, 1, 'sp', ['MK-DAO'], 'vua', 'Bác sĩ hỏi khác biệt dao rạch MSL 2.2 và 2.4; trang đã giải thích.', false, [['k', 'Dao MSL 2.2 với 2.4 khác nhau thế nào ạ'], ['p', 'Dạ khác độ rộng lưỡi, bác sĩ chọn theo kích thước đường rạch ạ']]],
+  [DENT, 2, 'ev', [], 'vua', 'Khách hỏi lịch workshop JIZAI tháng 12 và cách đăng ký; trang gửi link.', false, [['k', 'Workshop JIZAI tháng 12 còn chỗ không ạ'], ['p', 'Dạ còn ạ, anh/chị đăng ký tại link này']]],
+  [DENT, 3, 'kn', ['NK-MUI-KHOAN'], 'thap', 'Khách báo mũi khoan bị mòn nhanh; trang xin ảnh và số lô để kiểm tra.', true, [['k', 'Mũi khoan mua tháng trước dùng nhanh mòn quá'], ['p', 'Dạ anh/chị gửi giúp ảnh và số lô ạ']]],
+  [OPH, 4, 'gia', ['NG-MANIPLER'], 'cao', 'Bệnh viện hỏi báo giá kìm đính da Manipler cho đợt mua sắm quý 1.', true, [['k', 'Cho xin báo giá Manipler ạ'], ['p', 'Dạ MMH gửi báo giá qua email ạ']]],
+  [DENT, 5, 'spam', [], 'thap', 'Tin quảng cáo dịch vụ chạy quảng cáo, không liên quan.', false, [['k', 'Bên em nhận chạy ads giá rẻ']]],
+  [DENT, 8, 'sp', ['NK-TAY-TRANG'], 'vua', 'Khách hỏi cách dùng gel tẩy trắng ManiShine tại phòng khám; trang hướng dẫn.', false, [['k', 'Tẩy trắng ManiShine để bao lâu ạ'], ['p', 'Dạ theo hướng dẫn 15 phút mỗi lượt ạ']]]
+];
+function msgs(q) {
+  const list = CV.map((c, i) => { const b = d(c[1], 9 + i % 8), a = d(c[1] + (i % 3), 8);
+    const tx = c[7].map((m, j) => [m[0], d(c[1], 8 + j), m[1]]);
+    return { id: 't_' + (100 + i), pg: c[0], a, b, n: tx.length, nk: tx.filter((m) => m[0] === 'k').length, np: tx.filter((m) => m[0] === 'p').length,
+      fr: tx.some((m) => m[0] === 'p') ? [6, 45, 12, 3, 130, 9, '', 20][i] : '', av: 10, un: tx[tx.length - 1][0] === 'k', cu: 'K' + (1000 + i),
+      ink: tx.filter((m) => m[0] === 'k').length, inp: tx.filter((m) => m[0] === 'p').length, kt: tx.filter((m) => m[0] === 'k').map((m) => m[1]),
+      ai: { t: c[2], p: c[3], need: c[4], s: c[5], call: c[6] }, tx };
+  });
+  return { ok: true, from: q.from, to: q.to, can: true, list, topics: { gia: 'Hỏi giá', mua: 'Muốn mua / đặt hàng', sp: 'Hỏi sản phẩm / cách dùng', ev: 'Sự kiện · đào tạo', npp: 'Tìm nơi mua / đại lý', kn: 'Khiếu nại · lỗi sản phẩm', hop: 'Hợp tác · tuyển dụng', spam: 'Rác · quảng cáo', khac: 'Khác' },
+    ai: { use: { usd: 0.12 }, cap: 5, on: true } };
+}
+function msgOpen(q) { const c = msgs({}).list.find((x) => x.id === q.id); return { ok: true, id: q.id, pg: c.pg, who: ['Khách hàng (tên giả)'], tx: c.tx, inbox: 'https://business.facebook.com/latest/inbox/all' }; }
+module.exports = { boot, media, adSum, GEN, msgs, msgOpen };
