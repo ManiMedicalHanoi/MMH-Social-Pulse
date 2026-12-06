@@ -981,7 +981,10 @@ function aspName(k) { return (MSG.d && MSG.d.aspects && MSG.d.aspects[k]) || k; 
 function srcName(k) { return (MSG.d && MSG.d.srcs && MSG.d.srcs[k || ""]) || "Chưa rõ"; }
 function khName(k) { return (MSG.d && MSG.d.kh && MSG.d.kh[k]) || "Chưa rõ"; }
 function custName(c) { return c.nm || "Khách · " + c.cu; }
-function withName(t, c) { return c.nm ? String(t || "").replace(/\[khách\]/g, c.nm.split(" ").slice(-1)[0]) : t; }
+/* người trả lời = "nhân viên" (người dùng yêu cầu 06/12/2026); sửa cả tóm tắt cũ Claude viết trước v0.7.1 */
+function nv(t) { return String(t || "").replace(/(^|[\s;,.(])(T|t)rang( đã| chưa| vẫn| cũng| có| không)?( trả lời| phản hồi| hướng dẫn| gửi| xác nhận| giải thích| chỉ| báo| tư vấn| hỏi| cung cấp| mời| đề nghị| hẹn| nhắc| chuyển| ghi nhận| hứa)/g,
+  function (_, a, T, b, v) { return a + (T === "T" ? "Nhân viên" : "nhân viên") + (b || "") + v; }); }
+function withName(t, c) { t = nv(t); return c.nm ? t.replace(/\[khách\]/g, c.nm.split(" ").slice(-1)[0]) : t; }
 function srcK(c) { return (c.src && c.src.k) || ""; }
 function cnt(L, f) { var o = {}; L.forEach(function (c) { [].concat(f(c) || []).forEach(function (k) { if (k == null) return; o[k] = (o[k] || 0) + 1; }); }); return o; }
 function top(o, n) { return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, n || 99); }
@@ -1058,8 +1061,8 @@ function renderMsg() {
     kpiTile("Cuộc trò chuyện", n0(act.length), act.length, null, "Số cuộc trò chuyện có tin nhắn của khách trong khoảng thời gian chọn.") +
     kpiTile("Khách mới nhắn", n0(newC.length), newC.length, null, "Cuộc trò chuyện bắt đầu trong khoảng này (lần đầu nhắn tới trang).") +
     kpiTile("Tin nhắn của khách", n0(ink), ink, null, "Số tin khách gửi trong khoảng.") +
-    kpiTile("Phản hồi đầu tiên", frs.length ? mins(median(frs)) : "·", 0, null, "Trung vị thời gian từ tin đầu của khách tới câu trả lời đầu của trang (tính cả trả lời tự động).") +
-    kpiTile("Trả lời trong 15 phút", frs.length ? pct(fast, frs.length) : "·", 0, null, "Tỷ lệ cuộc trò chuyện mới được trang trả lời trong 15 phút. Meta gắn nhãn \"Phản hồi rất nhanh\" khi đạt 90%.") +
+    kpiTile("Phản hồi đầu tiên", frs.length ? mins(median(frs)) : "·", 0, null, "Trung vị thời gian từ tin đầu của khách tới câu trả lời đầu của nhân viên (tính cả trả lời tự động).") +
+    kpiTile("Trả lời trong 15 phút", frs.length ? pct(fast, frs.length) : "·", 0, null, "Tỷ lệ cuộc trò chuyện mới được nhân viên trả lời trong 15 phút. Meta gắn nhãn \"Phản hồi rất nhanh\" khi đạt 90%.") +
     kpiTile("Đang chờ trả lời", n0(wait.length), 0, null, "Cuộc trò chuyện mà tin cuối cùng là của khách.") +
     kpiTile("Nhu cầu mua cao", n0(hi.length), 0, null, "Claude đánh giá khách muốn mua, hỏi giá cụ thể hoặc hỏi nơi mua.") +
     kpiTile("Nên gọi lại", n0(calls.length), 0, null, "Claude đề xuất chuyển cho Sales liên hệ lại.") + "</div>";
@@ -1073,7 +1076,7 @@ function renderMsg() {
   var IN = [];
   if (tps.length) IN.push("Khách hỏi nhiều nhất về: " + tps.slice(0, 3).map(function (x) { return x[2].toLowerCase() + " (" + x[1] + ")"; }).join(", ") + ".");
   if (prs.length) IN.push("Sản phẩm được hỏi nhiều nhất: " + prs.slice(0, 3).map(function (x) { return x[2] + " (" + x[1] + ")"; }).join(", ") + ".");
-  if (frs.length) IN.push("Trang trả lời " + pct(fast, frs.length) + " khách mới trong 15 phút, trung vị " + mins(median(frs)) + (fast / frs.length < .9 ? ". Chưa đạt mức 90% để Meta gắn nhãn phản hồi nhanh." : "."));
+  if (frs.length) IN.push("Nhân viên trả lời " + pct(fast, frs.length) + " khách mới trong 15 phút, trung vị " + mins(median(frs)) + (fast / frs.length < .9 ? ". Chưa đạt mức 90% để Meta gắn nhãn phản hồi nhanh." : "."));
   var pk = hr.indexOf(Math.max.apply(null, hr)); if (ink) IN.push("Khách nhắn nhiều nhất lúc " + pk + "h - " + (pk + 1) + "h.");
   if (wait.length) IN.push(wait.length + " cuộc trò chuyện tin cuối là của khách, chưa được trả lời.");
   var A2 = L.filter(function (c) { return c.ai && c.ai.v2; });
@@ -1228,9 +1231,9 @@ function digestCard(rg, onlyArea, fallback) {
   }
   var pts = d.points.filter(function (p) { return !onlyArea || p.area === onlyArea; });
   if (onlyArea && !pts.length) return "";
-  return '<div class="card pad ins dg">' + head + (onlyArea ? "" : '<p class="dgh">' + esc(d.headline) + "</p>") +
-    '<div class="dgp">' + pts.map(function (p) { var k = KIND[p.kind] || KIND.chu_y; return '<div class="pt v-' + k[0] + '"><div class="pt1">' + vchip({ k: k[0], t: k[1] }) + '<span class="ar">' + esc(AREA[p.area] || "") + "</span><b>" + esc(p.title) + "</b></div><p>" + esc(p.text) + "</p></div>"; }).join("") + "</div>" +
-    (!onlyArea && d.actions.length ? '<div class="dga"><b>Nên làm</b><ol>' + d.actions.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol></div>" : "") +
+  return '<div class="card pad ins dg">' + head + (onlyArea ? "" : '<p class="dgh">' + esc(nv(d.headline)) + "</p>") +
+    '<div class="dgp">' + pts.map(function (p) { var k = KIND[p.kind] || KIND.chu_y; return '<div class="pt v-' + k[0] + '"><div class="pt1">' + vchip({ k: k[0], t: k[1] }) + '<span class="ar">' + esc(AREA[p.area] || "") + "</span><b>" + esc(nv(p.title)) + "</b></div><p>" + esc(nv(p.text)) + "</p></div>"; }).join("") + "</div>" +
+    (!onlyArea && d.actions.length ? '<div class="dga"><b>Nên làm</b><ol>' + d.actions.map(function (a) { return "<li>" + esc(nv(a)) + "</li>"; }).join("") + "</ol></div>" : "") +
     '<p class="sm">Claude viết lúc ' + esc(d.at.slice(11, 16) + " " + ddmm(d.at)) + ", chỉ dựa trên số liệu trong app. Kiểm tra lại số trước khi dùng trong báo cáo.</p></div>";
 }
 function wireDigest() { var b = $("dg-re"); if (b) b.onclick = function () { b.disabled = true; digestGet(RG(), true); rerender(); }; }

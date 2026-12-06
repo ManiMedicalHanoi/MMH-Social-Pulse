@@ -13,6 +13,7 @@ App: `index.html` + `app.js` + `app.css` + PWA (`manifest.webmanifest`, `sw.js`,
   danh sách hiện **tên khách** (`c.nm`, chỉ người có quyền — `[khách]` trong tóm tắt thay bằng tên trên máy, KHÔNG gửi tên cho Claude), nguồn `c.src {k: ad|ad2|cmt|trang|tu|'', c: chiến dịch, po: bài}`,
   khía cạnh `ai.asp` + chi tiết nhu cầu `ai.dt` + từ khoá `ai.kw` + loại khách `ai.kh`. Khối `interestBlock` (tóm tắt theo sản phẩm, khía cạnh, ai đang nhắn, bảng sản phẩm × khía cạnh — điện thoại thành thẻ, từ khoá) +
   `sourceBlock` (thanh nguồn, chiến dịch ⇒ bài + chi phí trong kỳ + Meta đếm cuộc trò chuyện). Bộ lọc `MSG.f`: `t: p: a: pa: w: h: s: c:`. Bản tin Claude nhận thêm khía cạnh, từ khoá, nguồn, chiến dịch.
+- v1.7.1: người trả lời tin nhắn gọi là **"nhân viên"**, không "trang" (người dùng yêu cầu; máy chủ dặn Claude, app `nv()` sửa cả tóm tắt cũ). "Trang" chỉ dùng cho trang Facebook.
 - 3 màn: Bảng tin (thẻ bài kiểu Facebook, xem ảnh / album / video trong khung `openPost`), Hiệu quả (KPI, biểu đồ, 3 nhóm bài), Quảng cáo.
 - KHÔNG đưa khoá, số liệu thật, ảnh bài thật, tên người bình luận vào kho này. Ảnh thử ở `tools/mock/img/` là ảnh giả.
 - Giao diện Style M (Aptos, navy `#2C4A5E` / `#1F3442`), không emoji, không dấu gạch ngang dài.
