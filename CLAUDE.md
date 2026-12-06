@@ -37,3 +37,8 @@ App: `index.html` + `app.js` + `app.css` + PWA (`manifest.webmanifest`, `sw.js`,
 - Giao diện Style M (Aptos, navy `#2C4A5E` / `#1F3442`), không emoji, không dấu gạch ngang dài.
 - Đổi file ⇒ tăng `?v=` trong `index.html`; đổi quy tắc lưu đệm ⇒ tăng `V` trong `sw.js`.
 - Thử: `python3 -m http.server 8791` ở gốc kho rồi `NODE_PATH=$(npm root -g) node tools/test.cjs [thư mục ảnh]` (máy chủ giả `tools/mock.cjs`, máy tính 1440 + iPhone 13).
+- **v2.1 (06/12/2026, người dùng: "v2.0 bị quá đơn giản, bản trước premium và nhiều tính năng hơn; thay chữ ưu tiên cao… bằng đánh sao khách, không giải thích dài")**: khôi phục toàn bộ màn hình v1.9
+  (Tổng quan 10 con số · Hiệu quả cao nhất · bản đồ bài · xếp hạng; Bảng tin thẻ bài + cột tổng hợp; Sản phẩm chủ đề / góc / 15 nhóm + phân tích sâu; Hiệu quả; Quảng cáo; phân tích tin nhắn) và giữ phần mới của v2.0
+  (đăng nhập ghi nhớ mật khẩu, hồ sơ khách + chăm sóc, Excel, Cách đọc số liệu). 6 mục: Tổng quan · Bảng tin · Sản phẩm · Hiệu quả · Quảng cáo · **Khách hàng** (`msg`, nút chuyển `msgSeg()` / `U.mseg`: Phân tích tin nhắn `renderMsg` · Danh sách khách hàng `renderCust`; `setView("cust")` = mục Khách hàng ▸ danh sách).
+  **Khách chấm SAO 1–5** (`stars(c)` từ điểm `interest`: ≥ 10 ⇒ 5 · 7–9 ⇒ 4 · 4–6 ⇒ 3 · 2–3 ⇒ 2 · còn lại 1; spam / hợp tác = 1; `starHtml`, nhãn `STARN`), cuộc trò chuyện ⇒ khách qua `convCust(id)` (bấm ⇒ hồ sơ khách). Không hiện điểm số / bảng tính điểm; lý do chỉ là thẻ ngắn (`.whyt`).
+  Không dùng chữ "trung vị", "nhu cầu cao", "ưu tiên cao" trên giao diện (dùng "bài điển hình", "mức thường", "khách 4 đến 5 sao"). Lớp CSS hồ sơ: `.culist` (danh sách khách), `.cvbox` (cuộc trò chuyện trong hồ sơ) — `.clist` / `.conv` là của danh sách cuộc trò chuyện v1.9.

@@ -102,7 +102,7 @@ function digest(q) {
     actions: ['Đăng thêm 2 video hướng dẫn trâm máy JIZAI trong 2 tuần tới.', 'Làm mới hình quảng cáo DIA-BURS để giảm tần suất lặp.', 'Bật trả lời tự động ngoài giờ trên Meta Business Suite để giữ mức trả lời dưới 15 phút.'] }; }
 /* v1.9: nhãn Claude giả cho vài bài, cảnh báo giả, hỏi đáp giả, nội dung tin nhắn tải khi mở */
 function lab(posts) { const o = {}; posts.forEach((p, i) => { if (i % 3 === 0) o[p.id] = [i % 2 ? 'ev' : 'sp', i % 2 ? 'ev,dk' : 'hd,cn', /JIZAI|trâm/i.test(p.m) ? 'NK-TRAM-MAY' : '', 'Tóm tắt giả của bài ' + i]; }); return o; }
-const AL = [{ k: 'm|t_101|x', kind: 'msg', pg: DENT, at: d(0, 8), title: 'Khách nhu cầu cao chờ trả lời 3 giờ', text: 'Phòng khám hỏi nơi mua composite, nhân viên chưa trả lời.', ref: 't_101' },
+const AL = [{ k: 'm|t_101|x', kind: 'msg', pg: DENT, at: d(0, 8), title: 'Khách quan tâm mua hàng chờ trả lời 3 giờ', text: 'Phòng khám hỏi nơi mua composite, nhân viên chưa trả lời.', ref: 't_101' },
   { k: 'p|' + DENT + '_1000', kind: 'post', pg: DENT, at: d(0, 10), title: 'Bài lan toả gấp 3,2 lần mức thường, chưa chạy quảng cáo', text: '"Workshop hands-on trâm máy JIZAI" · 4.820 người xem.', ref: DENT + '_1000' },
   { k: 'a|c2|w', kind: 'ad', pg: '', at: d(0), title: 'Chiến dịch tần suất 3,4 lần / ngày', text: 'DIA-BURS Q4: mỗi người thấy quảng cáo hơn 3 lần.', ref: 'c2' }];
 function ask(q) { global.ASKIN = { q: q.q, data: JSON.parse(q.data || '{}') }; return { ok: true, q: q.q, answer: 'Bài "Workshop hands-on trâm máy JIZAI" (06/12) nhiều người xem nhất, 4.820 người, gấp 2 lần bài trung vị.', points: ['Video hút người xem gấp 2 lần ảnh.'], next: ['Bài nào ít người xem nhất?', 'Nên chạy quảng cáo cho bài nào?'], left: 29 }; }
