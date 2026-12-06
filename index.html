@@ -8,16 +8,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="app.css?v=1.3">
+<link rel="stylesheet" href="app.css?v=1.41">
 </head>
 <body>
 <header class="top">
   <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>Social Pulse</b><span>MANI Medical Hanoi</span></div></div>
   <nav class="tabs" id="tabs" aria-label="Màn hình">
-    <button data-v="sum">Tổng quan</button><button data-v="feed">Bảng tin</button><button data-v="perf">Hiệu quả</button><button data-v="ads">Quảng cáo</button>
+    <button data-v="sum">Tổng quan</button><button data-v="feed">Bảng tin</button><button data-v="prod">Sản phẩm</button><button data-v="perf">Hiệu quả</button><button data-v="ads">Quảng cáo</button>
   </nav>
   <div class="tright">
     <span class="sync" id="sync" hidden></span>
+    <button class="ibtn inst" id="inst" hidden></button>
     <button class="ibtn" id="reload" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu" hidden></button>
     <button class="me" id="me" hidden></button>
   </div>
@@ -26,12 +27,13 @@
 <nav class="bnav" id="bnav" aria-label="Màn hình" hidden>
   <button data-v="sum"><i data-ic="home"></i>Tổng quan</button>
   <button data-v="feed"><i data-ic="feed"></i>Bảng tin</button>
+  <button data-v="prod"><i data-ic="box"></i>Sản phẩm</button>
   <button data-v="perf"><i data-ic="chart"></i>Hiệu quả</button>
   <button data-v="ads"><i data-ic="mega"></i>Quảng cáo</button>
 </nav>
 <div class="shade" id="shade" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <script>window.SP_API = "https://script.google.com/macros/s/AKfycbw20il5jfJ6KT1IWPI65kyP21CcvQI46sqS4Ne_x_z_i10P5pLNYIQKunZedA8CiOcE9A/exec";</script>
-<script src="app.js?v=1.3"></script>
+<script src="app.js?v=1.41"></script>
 </body>
 </html>

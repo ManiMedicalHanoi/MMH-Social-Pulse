@@ -28,15 +28,21 @@ function boot(q) {
     if (k < 400 && k % 3 !== 1) { ads.push([t, '815578757969266', 'c1', 'Workshop JIZAI 12/2026', 60000 + (k % 5) * 9000, 'VND', 300, 520, 1.7, 14, 14, 'link_click', '']);
       ads.push([t, '1434513577751743', 'c2', 'DIA-BURS Q4', 40000 + (k % 3) * 5000, 'VND', 260, 900, 3.4, 9, 9, 'link_click', k % 4 ? '' : 'Tần suất > 3']);
       if (k % 2) ads.push([t, '815578757969266', 'c3', 'Tin nhắn tư vấn composite', 70000, 'VND', 400, 700, 1.8, 6, 4, 'onsite_conversion.messaging_conversation_started_7d', '']); } }
-  const extra = ['Chương trình ưu đãi trâm máy JIZAI quý 1', 'Hội nghị răng hàm mặt toàn quốc', 'Giới thiệu chỉ khâu nhãn khoa MANI', 'Khoá học nội nha nâng cao', 'Chúc mừng năm mới'];
+  const extra = ['Chương trình ưu đãi trâm máy JIZAI quý 1', 'Hội nghị răng hàm mặt toàn quốc', 'Giới thiệu chỉ khâu nhãn khoa MANI 10-0', 'Khoá học nội nha nâng cao', 'Chúc mừng năm mới', 'Kìm đính da Manipler: đóng vết mổ nhanh', 'Tẩy trắng răng ManiShine tại phòng khám', 'Trâm tay K-Files MANI: độ dẻo cao'];
   for (let k = 0; k < 40; k++) { const off = 95 + k * 9, g = ['sp', 'ev', 'sp', 'ev', 'kh'][k % 5];
-    posts.push({ id: (k % 2 ? OPH : DENT) + '_' + (2000 + k), pg: k % 2 ? OPH : DENT, d: d(off, 9 + k % 8), t: 'photo', m: extra[k % 5] + ' (bài cũ ' + (k + 1) + ')', u: 'https://www.facebook.com/',
-      v: 900 + (k * 137) % 2400, im: 1300 + (k * 173) % 3000, re: 30 + (k * 7) % 120, co: k % 9, sh: k % 6, cl: 20 + k, vv: 0, cs: null, g, md: { p: I(['pr1', 'pr2', 'ev1', 'oph1', 'kh1'][k % 5]), t: 'photo', v: '', im: [] }, ad: k % 7 ? null : { sp: 400000, re: 1500, im: 2100, cl: 30, n: 30, c: 'Chiến dịch cũ ' + k } }); }
+    posts.push({ id: (k % 2 ? OPH : DENT) + '_' + (2000 + k), pg: k % 2 ? OPH : DENT, d: d(off, 9 + k % 8), t: ['photo', 'video', 'album', 'photo', 'text'][k % 5], m: extra[k % 8] + ' (bài cũ ' + (k + 1) + ')', u: 'https://www.facebook.com/',
+      v: 900 + (k * 137) % 2400, im: 1300 + (k * 173) % 3000, re: 30 + (k * 7) % 120, co: k % 9, sh: k % 6, cl: 20 + k, vv: 0, cs: null, g, md: { p: k % 5 === 4 ? '' : I(['pr1', 'pr2', 'ev1', 'oph1', 'kh1'][k % 5]), t: ['photo', 'video', 'album', 'photo', 'text'][k % 5], v: '', im: [] }, ad: k % 7 ? null : { sp: 400000, re: 1500, im: 2100, cl: 30, n: 30, c: 'Chiến dịch cũ ' + k } }); }
+  const base = posts.map((p) => [p.id, p.pg, p.d, p.md.t, p.v, p.re, p.co, p.sh, p.cl, p.vv, p.g, p.ad ? p.ad.sp : '', p.ad ? p.ad.re : '', p.ad ? p.ad.n : '', p.m.slice(0, 400)]);
   const ps = posts.filter((p) => (!q.from || p.d.slice(0, 10) >= q.from) && (!q.to || p.d.slice(0, 10) <= q.to));
   [['25-34 · female', 52000], ['25-34 · male', 41000], ['35-44 · female', 30000], ['35-44 · male', 26000], ['18-24 · female', 12000], ['45-54 · male', 8000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tuổi · Giới', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
   [['Hanoi', 61000], ['Ho Chi Minh City', 48000], ['Da Nang', 15000], ['Hai Phong', 9000], ['Can Tho', 7000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tỉnh', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
   const from = q.from || day(d(89)), to = q.to || T;
-  return { ok: true, v: '0.3', at: d(0, 10), from, to, min: day(d(470)), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts: ps, ads, br, admin: true, warn: [] };
+  return { ok: true, v: '0.4', at: d(0, 10), from, to, base, sync: { at: d(0, 10), kind: 'hourly', quick: d(0, 10) }, gen: GEN.v, min: day(d(470)), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts: ps, ads, br, admin: true, warn: [] };
 }
+const GEN = { v: 'g1' };
+function adSum(q) { return { ok: true, from: q.from, to: q.to, acct: [{ acct: '815578757969266', sp: 2900000, re: 5200, im: 13000, fq: 2.5, cl: 470, n: 470 }],
+  camps: [{ id: 'c1', name: 'Workshop JIZAI 12/2026', sp: 1500000, re: 2100, im: 5900, fq: 2.8, cl: 266, n: 266, type: 'link_click' },
+    { id: 'c2', name: 'DIA-BURS Q4', sp: 850000, re: 1400, im: 4800, fq: 3.4, cl: 171, n: 171, type: 'link_click' },
+    { id: 'c3', name: 'Tin nhắn tư vấn composite', sp: 630000, re: 1700, im: 2300, fq: 1.4, cl: 54, n: 36, type: 'onsite_conversion.messaging_conversation_started_7d' }] }; }
 function media(ids) { const o = {}; String(ids || '').split(',').forEach((id) => { if (id) o[id] = { p: I('al4'), t: 'photo', v: '', im: [] }; }); return { ok: true, md: o }; }
-module.exports = { boot, media };
+module.exports = { boot, media, adSum, GEN };
