@@ -817,7 +817,7 @@ function renderSum() {
     kpiTile("Chi phí / nhấp", cl ? money(sp / cl) : "·", cl ? sp / cl : 0, clP ? spP / clP : null, "Giá trung bình cho 1 lượt nhấp. Càng thấp càng tốt.", 1) +
     kpiTile("Kết quả quảng cáo", n0(res), res, resP || null, "Số kết quả theo mục tiêu từng chiến dịch (tin nhắn, khách để lại thông tin, nhấp…).") + "</div>";
   var IN = insights(P, PP, rg);
-  if (IN.length) h += '<div class="card pad ins"><h3>Nhận định nhanh · ' + esc(rg.label) + '</h3><ul>' + IN.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+  if (P.length) h += digestCard(rg, "", IN);
   h += metricsCard(P, A, rg);
   // ② nổi bật
   var mR = median(P.map(reach)), mRate = median(P.map(rate));
@@ -861,7 +861,7 @@ function renderSum() {
   h += '<div class="card pad"><div class="chd"><h3>Xếp hạng bài đăng</h3><span class="sm">Bấm tiêu đề cột để xếp</span></div>' + rankTable(P, mR) + "</div>";
   // ⑥ chiến dịch
   h += '<div class="card pad"><div class="chd"><h3>Xếp hạng chiến dịch quảng cáo</h3><span class="sm">Nhóm theo mục tiêu, trong nhóm xếp chi phí / kết quả rẻ nhất trước</span></div>' + campTable(cs, bestBy) + "</div>";
-  $("main").innerHTML = h; wireFilters(); wirePosts();
+  $("main").innerHTML = h; wireFilters(); wirePosts(); wireDigest();
   document.querySelectorAll("[data-tg]").forEach(function (b) { b.onclick = function () { TOPG = b.getAttribute("data-tg"); var y = window.scrollY; renderSum(); window.scrollTo(0, y); }; });
   document.querySelectorAll("[data-tm]").forEach(function (b) { b.onclick = function () { TOPM = b.getAttribute("data-tm"); var y = window.scrollY; renderSum(); window.scrollTo(0, y); }; });
   document.querySelectorAll("[data-ss]").forEach(function (t) { t.onclick = function () { SUMSORT = t.getAttribute("data-ss"); var y = window.scrollY; renderSum(); window.scrollTo(0, y); }; });
@@ -1008,7 +1008,7 @@ function renderMsg() {
   var pk = hr.indexOf(Math.max.apply(null, hr)); if (ink) IN.push("Khách nhắn nhiều nhất lúc " + pk + "h - " + (pk + 1) + "h.");
   if (wait.length) IN.push(wait.length + " cuộc trò chuyện tin cuối là của khách, chưa được trả lời.");
   if (L.length && done < L.length) IN.push("Claude đã phân tích " + done + " / " + L.length + " cuộc trò chuyện" + (M.ai && M.ai.on ? ", phần còn lại xong trong lượt kế tiếp (mỗi giờ)." : ". Chưa có khoá Claude trên máy chủ."));
-  if (IN.length) h += '<div class="card pad ins"><h3>Nhận định nhanh · ' + esc(rg.label) + "</h3><ul>" + IN.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+  h += digestCard(rg, "tin_nhan") || (IN.length ? '<div class="card pad ins"><h3>Nhận định nhanh · ' + esc(rg.label) + "</h3><ul>" + IN.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" : "");
   // biểu đồ
   var B = bucket(dy, rg);
   h += '<div class="two">' + chartCard("Tin nhắn của khách theo " + B.unit, B, 0, "tin") +
@@ -1023,7 +1023,7 @@ function renderMsg() {
     (LL.length ? LL.slice(0, 200).map(convRow).join("") : '<p class="sm">Không có cuộc trò chuyện.</p>') + "</div>";
   h += '<p class="sm">Tên, số điện thoại, email của khách đã được ẩn trước khi lưu và trước khi gửi Claude phân tích. Meta chỉ cho đọc khoảng 20 tin gần nhất mỗi cuộc trò chuyện; app giữ lại tin đã đọc từ ngày bật tính năng.' +
     (D.admin && M.ai ? " Chi phí Claude tháng này: " + (M.ai.use.usd || 0).toString().replace(".", ",") + " / " + M.ai.cap + " USD." : "") + "</p>";
-  $("main").innerHTML = h; wireFilters();
+  $("main").innerHTML = h; wireFilters(); wireDigest();
   document.querySelectorAll("[data-mf]").forEach(function (b) { b.onclick = function () { MSG.f = b.getAttribute("data-mf"); var y = window.scrollY; renderMsg(); window.scrollTo(0, y); }; });
   document.querySelectorAll("[data-tp]").forEach(function (b) { b.onclick = function () { MSG.f = "t:" + b.getAttribute("data-tp"); renderMsg(); var c = document.querySelector(".clist"); if (c) c.scrollIntoView(); }; });
   document.querySelectorAll("[data-pp]").forEach(function (b) { b.onclick = function () { MSG.f = "p:" + b.getAttribute("data-pp"); renderMsg(); var c = document.querySelector(".clist"); if (c) c.scrollIntoView(); }; });
@@ -1058,6 +1058,84 @@ function openConv(id) {
   }
   draw();
 }
+
+/* ═════════ BẢN TIN PHÂN TÍCH (v1.6) — Claude đọc bảng số đang hiện trên màn hình, viết insight ngắn ═════════ */
+var DG = { key: "", d: null, busy: false, err: "", t0: 0 };
+function apiPost(action, p) {
+  return fetch(API, { method: "POST", body: JSON.stringify(Object.assign({ action: action, tk: tk() }, p || {})), redirect: "follow", credentials: "omit" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (d) { if (d && d.code === "AUTH") { authFail(d.error); throw new Error(d.error || "Cần đăng nhập"); } return d; });
+}
+function r1(x) { return Math.round(x * 10) / 10; }
+function digestData(rg) {
+  var P = postsIn({ allG: true, allAd: true, noQ: true }), PP = postsIn({ allG: true, allAd: true, noQ: true, r: { from: rg.pf, to: rg.pt } });
+  var sum = function (a, f) { return a.reduce(function (s, x) { return s + f(x); }, 0); };
+  var A = adsIn(rg), AP = adsIn({ from: rg.pf, to: rg.pt }), R = pageRows(), RP = prevPageRows();
+  var bv = baseFor(function (b) { return b.v > 0; });
+  var agg = function (L, kf) { var o = {}; L.forEach(function (p) { [].concat(kf(p)).forEach(function (k) { var x = o[k] || (o[k] = { bai: 0, nguoi_xem: 0, tuong_tac: 0 }); x.bai++; x.nguoi_xem += reach(p); x.tuong_tac += eng(p); }); });
+    Object.keys(o).forEach(function (k) { var x = o[k]; x.nguoi_xem_tb = Math.round(x.nguoi_xem / x.bai); x.ty_le_tuong_tac_pct = x.nguoi_xem ? r1(x.tuong_tac * 100 / x.nguoi_xem) : null; }); return o; };
+  var postLite = function (p) { return { ngay: ddmm(p.d), trang: pageName(p.pg).replace("MANI ", ""), dinh_dang: FM[fmt(p)] || fmt(p), nhom: GN[grp(p)], san_pham: prods(p).map(function (c) { return PNAME[c]; }),
+    noi_dung: String(p.m || "").replace(/\s+/g, " ").slice(0, 110), nguoi_xem: reach(p), tuong_tac: eng(p), ty_le_tuong_tac_pct: reach(p) ? r1(eng(p) * 100 / reach(p)) : 0,
+    binh_luan: num(p.co), chia_se: num(p.sh), quang_cao_chi_phi: p.ad ? num(p.ad.sp) : 0 }; };
+  var byR = P.slice().sort(function (a, b) { return reach(b) - reach(a); });
+  var o = {
+    so_lieu_chinh: { bai_dang: [P.length, PP.length], nguoi_xem_bai: [sum(P, reach), sum(PP, reach)], tuong_tac: [sum(P, eng), sum(PP, eng)],
+      nguoi_xem_trang: [sumCol(R, 6), sumCol(RP, 6)], theo_doi_moi: [sumCol(R, 3), sumCol(RP, 3)],
+      chi_phi_quang_cao: [sumCol(A, 4), sumCol(AP, 4)], ket_qua_quang_cao: [sumCol(A, 10), sumCol(AP, 10)], nhap_quang_cao: [sumCol(A, 9), sumCol(AP, 9)],
+      ghi_chu: "Mỗi ô = [kỳ này, kỳ trước]. Kỳ trước: " + rg.pf + " đến " + rg.pt },
+    muc_thuong_12_thang: { nguoi_xem_bai_trung_vi: Math.round(median(bv.map(function (b) { return b.v; }))), ty_le_tuong_tac_trung_vi_pct: r1(median(bv.map(bER)) * 100), so_bai_12_thang: bv.length },
+    theo_nhom: agg(P, function (p) { return GN[grp(p)]; }), theo_dinh_dang: agg(P, function (p) { return FM[fmt(p)] || fmt(p); }),
+    theo_san_pham: agg(P.filter(function (p) { return prods(p).length; }), function (p) { return prods(p).map(function (c) { return PNAME[c]; }); }),
+    bai_nhieu_nguoi_xem_nhat: byR.slice(0, 6).map(postLite), bai_it_nguoi_xem_nhat: byR.length > 8 ? byR.slice(-3).map(postLite) : []
+  };
+  var S = ADS.d && ADS.key.indexOf(rg.from + "|" + rg.to + "|") === 0 ? ADS.d : null;
+  if (S) o.chien_dich_quang_cao = S.camps.slice().sort(function (a, b) { return b.sp - a.sp; }).slice(0, 10).map(function (c) { return { ten: c.name, loai: campKind(c.name), chi_phi: num(c.sp), tiep_can: num(c.re),
+    ket_qua: num(c.n), loai_ket_qua: RES_NAME[c.type] || c.type, chi_phi_moi_ket_qua: c.n ? Math.round(c.sp / c.n) : null, MIR_pct: c.re ? r1(c.n * 100 / c.re) : null, tan_suat: c.fq ? r1(c.fq) : null }; });
+  var M = MSG.d && MSG.d.from === rg.from && MSG.d.to === rg.to ? MSG.d : null;
+  if (M) {
+    var L = M.list.filter(function (c) { return (U.page === "all" || c.pg === U.page) && c.ink > 0; });
+    var tp = {}, pr = {}, frs = [];
+    L.forEach(function (c) { if (c.fr !== "" && c.fr != null && c.a.slice(0, 10) >= rg.from) frs.push(num(c.fr)); if (!c.ai) return; tp[topicName(c.ai.t)] = (tp[topicName(c.ai.t)] || 0) + 1; c.ai.p.forEach(function (x) { pr[PNAME[x] || x] = (pr[PNAME[x] || x] || 0) + 1; }); });
+    o.tin_nhan = { cuoc_tro_chuyen: L.length, tin_cua_khach: L.reduce(function (s, c) { return s + c.ink; }, 0), khach_moi: L.filter(function (c) { return c.a.slice(0, 10) >= rg.from; }).length,
+      phan_hoi_dau_trung_vi_phut: frs.length ? Math.round(median(frs)) : null, tra_loi_trong_15_phut_pct: frs.length ? Math.round(frs.filter(function (x) { return x <= 15; }).length * 100 / frs.length) : null,
+      dang_cho_tra_loi: L.filter(function (c) { return c.un; }).length, nhu_cau_mua_cao: L.filter(function (c) { return c.ai && c.ai.need === "cao"; }).length, nen_goi_lai: L.filter(function (c) { return c.ai && c.ai.call; }).length,
+      chu_de: tp, san_pham_duoc_hoi: pr, tom_tat_mau: L.filter(function (c) { return c.ai; }).slice(0, 12).map(function (c) { return c.ai.s; }) };
+  }
+  return o;
+}
+function digestGet(rg, force) {
+  var k = rg.from + "|" + rg.to + "|" + U.page;
+  if (!force && DG.key === k && (DG.d || DG.busy)) return DG.d;
+  if (DG.busy) return null;
+  if (DG.key !== k) { DG.key = k; DG.d = null; DG.err = ""; DG.t0 = Date.now(); }
+  var adOk = !!adSum(rg, rerender), msOk = !!msgLoad(rg) || !!MSG.err;
+  if (!force && (!adOk || !msOk) && Date.now() - DG.t0 < 9000) { clearTimeout(DG.tm); DG.tm = setTimeout(rerender, 1500); return null; }   // chờ số quảng cáo + tin nhắn (≤ 9 giây)
+  DG.busy = true; DG.err = ""; if (force) DG.d = null;
+  apiPost("spDigest", { from: rg.from, to: rg.to, page: U.page, label: rg.label, data: JSON.stringify(digestData(rg)), force: force ? 1 : "" }).then(function (r) {
+    DG.busy = false; if (DG.key !== k) return;
+    if (r && r.ok) { DG.d = r; if (r.note) toast(r.note); } else DG.err = (r && r.error) || "Chưa viết được bản tin."; rerender();
+  }, function (e) { DG.busy = false; DG.err = e.message; rerender(); });
+  return null;
+}
+function rerender() { if (U.view === "sum" || U.view === "msg") { if (!$("shade").hidden) return; var y = window.scrollY; render(); window.scrollTo(0, y); } }
+var KIND = { tot: ["up", "Tốt"], xau: ["lo", "Chưa tốt"], chu_y: ["mid", "Cần lưu ý"] };
+var AREA = { bai: "Bài đăng", quang_cao: "Quảng cáo", tin_nhan: "Tin nhắn", trang: "Trang" };
+function digestCard(rg, onlyArea, fallback) {
+  var d = digestGet(rg);
+  var head = '<div class="chd"><h3>' + (onlyArea ? "Bản tin tin nhắn" : "Bản tin phân tích") + " · " + esc(rg.label) + "</h3>" +
+    (d ? '<button class="lk" id="dg-re">' + ic("ref", 13) + " Viết lại</button>" : "") + "</div>";
+  if (!d) {
+    var body = DG.err ? '<p class="sm">' + esc(DG.err) + "</p>" : '<p class="dgw"><i class="ld"></i>Claude đang đọc số liệu và viết bản tin…</p>';
+    return '<div class="card pad ins dg">' + head + body + (fallback && fallback.length ? '<ul>' + fallback.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") + "</div>";
+  }
+  var pts = d.points.filter(function (p) { return !onlyArea || p.area === onlyArea; });
+  if (onlyArea && !pts.length) return "";
+  return '<div class="card pad ins dg">' + head + (onlyArea ? "" : '<p class="dgh">' + esc(d.headline) + "</p>") +
+    '<div class="dgp">' + pts.map(function (p) { var k = KIND[p.kind] || KIND.chu_y; return '<div class="pt v-' + k[0] + '"><div class="pt1">' + vchip({ k: k[0], t: k[1] }) + '<span class="ar">' + esc(AREA[p.area] || "") + "</span><b>" + esc(p.title) + "</b></div><p>" + esc(p.text) + "</p></div>"; }).join("") + "</div>" +
+    (!onlyArea && d.actions.length ? '<div class="dga"><b>Nên làm</b><ol>' + d.actions.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol></div>" : "") +
+    '<p class="sm">Claude viết lúc ' + esc(d.at.slice(11, 16) + " " + ddmm(d.at)) + ", chỉ dựa trên số liệu trong app. Kiểm tra lại số trước khi dùng trong báo cáo.</p></div>";
+}
+function wireDigest() { var b = $("dg-re"); if (b) b.onclick = function () { b.disabled = true; digestGet(RG(), true); rerender(); }; }
 
 function start() {
   var a = auth(); if (!a) { gate(); return; }
