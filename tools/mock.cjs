@@ -107,4 +107,28 @@ const AL = [{ k: 'm|t_101|x', kind: 'msg', pg: DENT, at: d(0, 8), title: 'Khách
   { k: 'a|c2|w', kind: 'ad', pg: '', at: d(0), title: 'Chiến dịch tần suất 3,4 lần / ngày', text: 'DIA-BURS Q4: mỗi người thấy quảng cáo hơn 3 lần.', ref: 'c2' }];
 function ask(q) { global.ASKIN = { q: q.q, data: JSON.parse(q.data || '{}') }; return { ok: true, q: q.q, answer: 'Bài "Workshop hands-on trâm máy JIZAI" (06/12) nhiều người xem nhất, 4.820 người, gấp 2 lần bài trung vị.', points: ['Video hút người xem gấp 2 lần ảnh.'], next: ['Bài nào ít người xem nhất?', 'Nên chạy quảng cáo cho bài nào?'], left: 29 }; }
 function msgTx(q) { const c = msgs({}).list.find((x) => x.id === q.id); return { ok: true, id: q.id, tx: c ? c.tx : [] }; }
-module.exports = { boot, media, adSum, GEN, msgs, msgOpen, digest, lab, AL, ask, msgTx };
+/* v2.0: khách hàng (gộp theo Mã khách) + lịch sử chăm sóc — dữ liệu GIẢ */
+const CARE = [];
+const STATUS = ['Mới', 'Đang tư vấn', 'Đã gửi báo giá', 'Hẹn gặp / dùng thử', 'Đã mua', 'Đã chuyển Sales / NPP', 'Không có nhu cầu'];
+const KINDS = ['Nhắn tin', 'Gọi điện', 'Gửi báo giá', 'Gặp trực tiếp', 'Chuyển Sales / NPP', 'Ghi chú'];
+function custTx(c, i) { const tx = c.tx.slice(); if (i % 3 === 0) tx.unshift(['k', d(14 + i, 10), 'Cho em hỏi thông tin sản phẩm ạ'], ['p', d(14 + i, 11), 'Dạ MMH gửi anh/chị tài liệu ạ']); if (i === 0 || i === 5) tx.push(['k', tx[tx.length - 1][1], 'Số của em là [SĐT]']); return tx; }
+function rounds(tx) { const out = []; let cur = null; tx.forEach((m) => { const dd = m[1].slice(0, 10); if (!cur || (m[0] === 'k' && (new Date(dd) - new Date(cur[1])) / 864e5 > 2)) { cur = [dd, dd, 0]; out.push(cur); } if (m[0] === 'k') { if (dd > cur[1]) cur[1] = dd; cur[2]++; } }); return out; }
+function cust() {
+  const L = msgs({}).list.map((c, i) => { const tx = custTx(c, i), rd = rounds(tx), care = CARE.filter((x) => x.cu === c.cu && !x.del);
+    const o = { cu: c.cu, pg: [c.pg], ids: [c.id], a: tx[0][1], b: c.b, nk: tx.filter((m) => m[0] === 'k').length, np: tx.filter((m) => m[0] === 'p').length, ph: i === 0 || i === 5, ml: false, un: c.un, rn: rd.length, rd,
+      src: c.src, ai: { t: c.ai.t, p: c.ai.p, need: c.ai.need, s: c.ai.s, call: c.ai.call, asp: c.ai.asp, dt: c.ai.dt, kw: c.ai.kw, kh: c.ai.kh }, nm: c.nm, cn: care.length };
+    if (care.length) { const l = care[care.length - 1]; o.cl = { at: l.at, by: l.by, kind: l.kind, text: l.text }; o.st = (care.filter((x) => x.st).pop() || {}).st || ''; o.next = (care.filter((x) => x.next).pop() || {}).next || ''; }
+    if (i === 2 && !care.length) { o.cn = 1; o.cl = { at: d(1, 15), by: 'Thuong', kind: 'Gọi điện', text: 'Đã tư vấn' }; o.st = 'Đang tư vấn'; o.next = day(d(1)); }
+    return o; });
+  return { ok: true, v: 1, can: true, list: L, status: STATUS, kinds: KINDS, gap: 2, at: d(0, 10) };
+}
+function custGet(q) {
+  const i = msgs({}).list.findIndex((c) => c.cu === q.cu); if (i < 0) return { ok: false, error: 'Không có khách này' };
+  const c = msgs({}).list[i], tx = custTx(c, i);
+  return { ok: true, cu: c.cu, nm: c.nm, convs: [{ id: c.id, pg: c.pg, a: tx[0][1], b: c.b, tx, rd: rounds(tx), ai: c.ai }], care: CARE.filter((x) => x.cu === c.cu && !x.del), status: STATUS, kinds: KINDS };
+}
+function careAdd(q) { global.CAREIN = q; const dup = CARE.find((x) => x.rid === q.rid); if (dup) return { ok: true, dup: true, id: dup.id };
+  const it = { id: 'C' + (CARE.length + 1), cu: q.cu, conv: '', pg: '', at: d(0, 11), by: 'Giang', kind: q.kind, text: q.text || '', st: q.st || '', next: q.next || '', contact: q.contact || '', rid: q.rid };
+  CARE.push(it); return { ok: true, item: it }; }
+function careDel(q) { const x = CARE.find((y) => y.id === q.id); if (x) x.del = true; return { ok: true }; }
+module.exports = { boot, media, adSum, GEN, msgs, msgOpen, digest, lab, AL, ask, msgTx, cust, custGet, careAdd, careDel, CARE };
