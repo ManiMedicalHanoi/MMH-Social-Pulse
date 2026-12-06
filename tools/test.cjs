@@ -47,6 +47,17 @@ async function page(b, opt, logged) {
   await pg.click('.tabs [data-v="msg"]'); await pg.waitForSelector('.conv'); await pg.waitForTimeout(300);
   ok('màn Tin nhắn: 8 con số, bản tin tin nhắn, chủ đề, sản phẩm, danh sách', (await pg.$$eval('.kpis .kpi', (a) => a.length)) === 8 && /Bản tin tin nhắn/.test(await pg.textContent('.dg')) && (await pg.$$eval('[data-tp]', (a) => a.length)) >= 4 && (await pg.$$eval('.conv', (a) => a.length)) >= 6);
   await pg.screenshot({ path: OUT + '/15-msg.png', fullPage: true });
+  ok('v1.7: tên khách trên danh sách, nguồn, khía cạnh + chi tiết nhu cầu', /Nguyễn Văn An/.test(await pg.textContent('.conv')) && (await pg.$$eval('.conv .src', (a) => a.length)) >= 4 && (await pg.$$eval('.conv .nd i', (a) => a.length)) >= 6);
+  ok('v1.7: Khách quan tâm gì (theo sản phẩm, bảng sản phẩm × khía cạnh, từ khoá, loại khách)', (await pg.$$eval('.isum', (a) => a.length)) >= 3 && (await pg.$$eval('.hm td.on', (a) => a.length)) >= 5 && (await pg.$$eval('.kw', (a) => a.length)) >= 8 && (await pg.$$eval('[data-kh]', (a) => a.length)) >= 2);
+  ok('v1.7: Khách đến từ đâu (thanh nguồn, chiến dịch + bài + chi phí)', (await pg.$$eval('.sbar i', (a) => a.length)) >= 4 && (await pg.$$eval('.srow', (a) => a.length)) === 2 && /Workshop JIZAI/.test(await pg.textContent('.srow')) && /Chi phí/.test(await pg.textContent('.srow')));
+  await pg.click('.srow [data-mf^="c:Workshop"]'); await pg.waitForTimeout(150);
+  ok('v1.7: bấm chiến dịch ⇒ lọc cuộc trò chuyện từ chiến dịch đó', (await pg.$$eval('.conv', (a) => a.length)) === 2);
+  await pg.click('[data-mf="all"]'); await pg.click('.kw[data-mf="w:jizai"]'); await pg.waitForTimeout(150);
+  ok('v1.7: bấm từ khoá ⇒ lọc', (await pg.$$eval('.conv', (a) => a.length)) === 1);
+  await pg.click('[data-mf="all"]'); await pg.click('.hm td.on button'); await pg.waitForTimeout(150);
+  ok('v1.7: bấm ô sản phẩm × khía cạnh ⇒ lọc', (await pg.$$eval('.conv', (a) => a.length)) >= 1 && /·/.test(await pg.textContent('.chips .chip.on')));
+  await pg.click('[data-mf="all"]');
+  ok('v1.7: bản tin gửi Claude có khía cạnh, từ khoá, nguồn — không có tên khách', !!(global.DGIN && global.DGIN.tin_nhan && global.DGIN.tin_nhan.khia_canh_quan_tam && global.DGIN.tin_nhan.nguon) && !/Nguyễn Văn An|Trần Thị Bình/.test(JSON.stringify(global.DGIN || {})));
   await pg.click('[data-mf="call"]'); await pg.waitForTimeout(150);
   ok('lọc Nên gọi lại', (await pg.$$eval('.conv', (a) => a.length)) === 4);
   await pg.click('[data-mf="all"]'); await pg.click('[data-tp="gia"]'); await pg.waitForTimeout(150);
