@@ -73,7 +73,8 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   /* ── máy tính ── */
   ({ pg, errs } = await page(b, { viewport: { width: 1440, height: 1000 } }, true));
   await pg.waitForSelector('.kpis.k8 .kpi'); await pg.waitForTimeout(800);
-  ok('6 mục: Tổng quan · Bảng tin · Sản phẩm · Hiệu quả · Quảng cáo · Khách hàng', (await pg.$$eval('.tabs [data-v]', (a) => a.map((x) => x.textContent).join('|'))) === 'Tổng quan|Bảng tin|Sản phẩm|Hiệu quả|Quảng cáo|Khách hàng');
+  ok('5 mục: Tổng quan · Bảng tin · Hiệu quả · Quảng cáo · Khách hàng (Sản phẩm nằm trong Hiệu quả)', (await pg.$$eval('.tabs [data-v]', (a) => a.map((x) => x.textContent).join('|'))) === 'Tổng quan|Bảng tin|Hiệu quả|Quảng cáo|Khách hàng');
+  ok('v2.3: thẻ số liệu có mũi tên tăng / giảm + biểu đồ nhỏ', (await pg.$$eval('.kpis.k8 .kpi .dp', (a) => a.length)) >= 5 && (await pg.$$eval('.kpis.k8 .kpi .spk', (a) => a.length)) >= 5);
   ok('Tổng quan (bản đầy đủ): 10 con số, Hiệu quả cao nhất, chi tiết, bản đồ bài, xếp hạng', (await pg.$$eval('.kpis.k8 .kpi', (a) => a.length)) === 10 && (await pg.$$eval('.bests .best', (a) => a.length)) >= 3 && await pg.isVisible('[data-fold="sum-detail"]') && (await pg.$$eval('svg.sc .dt', (a) => a.length)) >= 5 && (await pg.$$eval('table.rk tr', (a) => a.length)) >= 5);
   await pg.waitForSelector('.culist .crow', { timeout: 8000 });
   ok('Tổng quan: khách hàng cần chăm sóc, chấm sao', (await pg.$$eval('.culist .crow', (a) => a.length)) >= 1 && (await pg.$$eval('.culist .crow .stars', (a) => a.length)) >= 1);
@@ -96,8 +97,8 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   await pg.screenshot({ path: OUT + '/3-feed.png', fullPage: true });
 
   // Sản phẩm
-  await pg.click('.tabs [data-v="prod"]'); await pg.waitForSelector('.pgrid .pcard'); await pg.click('#rbtn'); await pg.click('.rpop [data-rk="365"]'); await pg.waitForTimeout(700);
-  ok('Sản phẩm (bản đầy đủ): chủ đề, góc nội dung, 15 nhóm sản phẩm', (await pg.$$eval('[data-sj]', (a) => a.length)) >= 6 && (await pg.$$eval('[data-pc]', (a) => a.length)) >= 3);
+  await pg.click('.tabs [data-v="perf"]'); await pg.click('[data-ps="prod"]'); await pg.waitForSelector('.pgrid .pcard'); ok('Hiệu quả ▸ Nội dung & sản phẩm: nút Hiệu quả vẫn sáng', /Hiệu quả/.test(await pg.textContent('.tabs .on'))); await pg.click('#rbtn'); await pg.click('.rpop [data-rk="365"]'); await pg.waitForTimeout(700);
+  ok('Sản phẩm (bản đầy đủ): chủ đề, góc nội dung, 15 nhóm sản phẩm, thanh so với mức chung', (await pg.$$eval('[data-sj]', (a) => a.length)) >= 6 && (await pg.$$eval('[data-pc]', (a) => a.length)) >= 3 && (await pg.$$eval('.pcard.sc .mtr u', (a) => a.length)) >= 6);
   await pg.screenshot({ path: OUT + '/4-prod.png', fullPage: true });
   await pg.click('[data-pc="NK-TRAM-MAY"]'); await pg.waitForSelector('#sj-back'); await pg.waitForTimeout(800);
   ok('Sản phẩm JIZAI: 6 con số, đánh giá, bảng so sánh, khách quan tâm (sao)', (await pg.$$eval('.kpis.k6 .kpi', (a) => a.length)) === 6 && (await pg.$$eval('.sjtip li', (a) => a.length)) >= 1 && (await pg.$$eval('.sjg .card', (a) => a.length)) >= 4 && (await pg.$$eval('.culist .crow .stars', (a) => a.length)) >= 1);
@@ -183,7 +184,7 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   const wide = async () => m.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   ok('điện thoại: Tổng quan không tràn ngang', await wide());
   await m.pg.screenshot({ path: OUT + '/m-sum.png', fullPage: true });
-  for (const v of ['feed', 'prod', 'perf', 'ads', 'msg']) { await m.pg.click('#bnav [data-v="' + v + '"]'); await m.pg.waitForTimeout(800); ok('điện thoại: ' + v + ' không tràn ngang', await wide()); await m.pg.screenshot({ path: OUT + '/m-' + v + '.png', fullPage: true }); }
+  for (const v of ['feed', 'perf', 'ads', 'msg']) { await m.pg.click('#bnav [data-v="' + v + '"]'); await m.pg.waitForTimeout(800); ok('điện thoại: ' + v + ' không tràn ngang', await wide()); await m.pg.screenshot({ path: OUT + '/m-' + v + '.png', fullPage: true }); }
   await m.pg.click('[data-ms="cu"]'); await m.pg.waitForSelector('#clist .crow'); await m.pg.waitForTimeout(300);
   ok('điện thoại: danh sách khách không tràn', await wide());
   await m.pg.screenshot({ path: OUT + '/m-cust.png', fullPage: true });
