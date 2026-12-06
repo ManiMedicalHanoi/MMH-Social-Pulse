@@ -48,7 +48,7 @@ function media(ids) { const o = {}; String(ids || '').split(',').forEach((id) =>
 /* tin nhắn GIẢ (đã ẩn tên / SĐT như máy chủ) */
 const CV = [
   [DENT, 0, 'gia', ['NK-TRAM-MAY'], 'cao', 'Khách hỏi giá trâm máy JIZAI và chiết khấu khi mua 10 vỉ; trang đã gửi báo giá.', true, [['k', 'Chào shop, cho em hỏi giá trâm JIZAI ạ'], ['p', 'Dạ chào anh/chị, MMH gửi báo giá ạ. Anh/chị cho xin [SĐT] để Sales tư vấn'], ['k', 'Mua 10 vỉ có chiết khấu không ạ']]],
-  [DENT, 1, 'npp', ['NK-COMPOSITE'], 'cao', 'Phòng khám ở Đà Nẵng hỏi nơi mua composite ManiFill; trang chưa trả lời.', true, [['k', 'Ở Đà Nẵng mua composite MANI ở đâu ạ?']]],
+  [DENT, 1, 'npp', ['NK-COMPOSITE'], 'cao', 'Phòng khám ở Đà Nẵng hỏi nơi mua composite ManiFill; nhân viên chưa trả lời.', true, [['k', 'Ở Đà Nẵng mua composite MANI ở đâu ạ?']]],
   [OPH, 1, 'sp', ['MK-DAO'], 'vua', 'Bác sĩ hỏi khác biệt dao rạch MSL 2.2 và 2.4; trang đã giải thích.', false, [['k', 'Dao MSL 2.2 với 2.4 khác nhau thế nào ạ'], ['p', 'Dạ khác độ rộng lưỡi, bác sĩ chọn theo kích thước đường rạch ạ']]],
   [DENT, 2, 'ev', [], 'vua', 'Khách hỏi lịch workshop JIZAI tháng 12 và cách đăng ký; trang gửi link.', false, [['k', 'Workshop JIZAI tháng 12 còn chỗ không ạ'], ['p', 'Dạ còn ạ, anh/chị đăng ký tại link này']]],
   [DENT, 3, 'kn', ['NK-MUI-KHOAN'], 'thap', 'Khách báo mũi khoan bị mòn nhanh; trang xin ảnh và số lô để kiểm tra.', true, [['k', 'Mũi khoan mua tháng trước dùng nhanh mòn quá'], ['p', 'Dạ anh/chị gửi giúp ảnh và số lô ạ']]],
