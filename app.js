@@ -53,6 +53,8 @@ var IC = {
   feed: '<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  box: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/>',
   home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   mega: '<path d="M3 10v4l11 5V5zM14 8a5 5 0 0 1 0 8M7 14l1 6h3l-1-5"/>',
@@ -209,10 +211,11 @@ function load(fresh) {
   api("spBoot", p).then(function (d) {
     LOADING = false; spin(false);
     if (!d || !d.ok) { toast((d && d.error) || "Chưa đọc được dữ liệu."); if (!D) $("main").innerHTML = '<div class="empty">' + esc((d && d.error) || "Chưa đọc được dữ liệu.") + "</div>"; return; }
-    D = d; if (d.from >= addD(dayStr(new Date()), -89)) ls(LS_BOOT, { at: Date.now(), d: d }); render();
+    D = d; if (d.from >= addD(dayStr(new Date()), -89)) ls(LS_BOOT, { at: Date.now(), d: d }); norm(); render();
   }, function (e) { LOADING = false; spin(false); if (auth()) { toast("Không tải được dữ liệu: " + e.message); if (!D) $("main").innerHTML = '<div class="empty">Không tải được dữ liệu (' + esc(e.message) + ').<br><br><button class="btn" id="retry">Thử lại</button></div>'; var r = $("retry"); if (r) r.onclick = function () { load(true); }; } });
 }
-function spin(on) { var s = $("sync"); s.hidden = false; s.textContent = on ? "Đang cập nhật…" : (D ? "Cập nhật " + String(D.at || "").slice(11, 16) : ""); }
+function spin(on) { var s = $("sync"); s.hidden = false; s.textContent = on ? "Đang cập nhật…" : syncLabel(); s.title = D && D.sync ? "Lấy số liệu Facebook gần nhất: " + (D.sync.quick || D.sync.at) + " · máy chủ tự lấy 15 phút / lần" : ""; }
+function norm() { if (D && D.posts) D.posts.forEach(function (p) { p._pd = null; p.g = grp(p); }); }
 
 /* ═════════ khung ═════════ */
 function setView(v) { U.view = v; saveUI(); document.querySelectorAll("[data-v]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); render(); window.scrollTo(0, 0); }
@@ -221,6 +224,7 @@ function render() {
   if (!covered() && !LOADING) load(false);
   setTimeout(freshMedia, 50);
   if (U.view === "sum") return renderSum();
+  if (U.view === "prod") return renderProd();
   if (U.view === "perf") return renderPerf();
   if (U.view === "ads") return renderAds();
   renderFeed();
@@ -493,13 +497,253 @@ function renderAds() {
 function account() {
   var a = auth(); if (!a) return;
   var s = $("shade");
-  s.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><h3>' + esc(a.user.pic) + '</h3><p class="sub">Dữ liệu lấy từ Meta mỗi sáng 05:30 và mỗi giờ (07:00 đến 22:00). Lần cập nhật gần nhất: ' + esc(D ? D.at : "") + '.</p><p class="sm">Đăng xuất ở đây thì Report Hub, CRM, Tender Map trên trình duyệt này cũng phải đăng nhập lại.</p><div class="act"><button class="btn" id="cx">Đóng</button><button class="btn pri" id="lo">Đăng xuất</button></div></div>';
+  s.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><h3>' + esc(a.user.pic) + '</h3><p class="sub">Bài mới lấy từ Facebook 15 phút / lần (06:00 đến 22:00), số liệu đầy đủ mỗi giờ. Muốn thấy ngay bài vừa đăng: bấm nút tải lại cạnh tên. Lần lấy gần nhất: ' + esc(D && D.sync ? (D.sync.quick || D.sync.at) : "") + '.</p><p class="sm">Đăng xuất ở đây thì Report Hub, CRM, Tender Map trên trình duyệt này cũng phải đăng nhập lại.</p><div class="act"><button class="btn" id="cx">Đóng</button><button class="btn pri" id="lo">Đăng xuất</button></div></div>';
   s.hidden = false; s.onclick = function (e) { if (e.target === s) closeViewer(true); };
   $("cx").onclick = function () { closeViewer(true); };
   $("lo").onclick = function () { try { localStorage.removeItem(LS_TK); localStorage.removeItem(LS_BOOT); } catch (_) {} closeViewer(true); D = null; gate(); };
 }
 
 /* ═════════ khởi động ═════════ */
+/* ═════════ v1.4 · NHÓM SẢN PHẨM MMH (theo bảng nhóm dùng chung của hệ thống thầu: mmh-backend ▸ MMH_WatchSuspect.gs ▸ WTQ_GROUPS) ═════════ */
+var PRODS = [
+  ["NK-TRAM-TAY", "nk", "Trâm nội nha cầm tay", /\b[kh][\s-]?files?\b|trâm tay|trâm gai|\breamers?\b|d[\s-]?finders?|glide finder|flare file|flexile|rt files?|o[\s-]?files?|micro files?|broach/i],
+  ["NK-TRAM-MAY", "nk", "Trâm máy JIZAI và dụng cụ máy nội nha", /jizai|trâm máy|endo ?compath|engine reamer|gates|peeso|super files?|u[\s-]?files?|niti/i],
+  ["NK-TRAM-BIT", "nk", "Dụng cụ trám bít ống tủy", /lentulo|paste carrier|spreader|plugger|trám bít/i],
+  ["NK-MUI-KHOAN", "nk", "Mũi khoan nha khoa (DIA-BURS, Carbide, IPR)", /dia[\s-]?burs?|mũi khoan|carbide|1559|ipr[\s-]?01|mài kẽ|surgical burs?|mi burs?|stainless burs?/i],
+  ["NK-CHI", "nk", "Chỉ khâu nha khoa", null],
+  ["NK-COMPOSITE", "nk", "Composite ManiFill (MMG)", /composite|manifill|flow v\b|hybrid ease|micro hybrid|bulk fill|smart shade/i],
+  ["NK-KEO-DAN", "nk", "Keo dán ManiBond (MMG)", /mani ?bond|keo dán|bonding|bond 7/i],
+  ["NK-TAY-TRANG", "nk", "Tẩy trắng răng ManiShine (MMG)", /tẩy trắng|manishine|whitening|bleach|active white|remin care|gingiva guard/i],
+  ["MK-DAO", "mk", "Dao phẫu thuật nhãn khoa", /dao (phẫu thuật |mổ )?nhãn khoa|dao rạch|keratome|\bmvr\b|\bmst\b|\bmsl\b|\bmss\b|\bmsp\b|\bmcu\b|\bmrs\b|\bmgl\b|\bmdp\b|dao 15|lưỡi liềm|crescent|slit knife|dao golf|dao tạo rãnh|dao mổ mắt/i],
+  ["MK-CHI", "mk", "Chỉ khâu nhãn khoa", null],
+  ["MK-TROCAR", "mk", "Trocar cắt dịch kính", /trocar/i],
+  ["MK-KEP", "mk", "Kìm vi phẫu nhãn khoa", /kìm vi phẫu|micro ?forceps?|bóc màng/i],
+  ["MK-MOC-BE", "mk", "Móc mở vùng bè", /móc mở vùng bè|trabeculotomy|vùng bè/i],
+  ["NG-MANIPLER", "ng", "Kìm đính da Manipler", /manipler|kìm đính da|ghim (khâu )?da|dập ghim/i],
+  ["NG-KIM", "ng", "Kim khâu Eyeless và kim thép", /eyeless|kim phẫu thuật|kim khâu|cosmo wire/i]
+];
+var SPEC = { nk: "Nha khoa", mk: "Nhãn khoa", ng: "Ngoại khoa" };
+var CHI_RE = /chỉ (khâu|phẫu thuật|liền kim)|\bsutures?\b|\b(8|9|10)-0\b|nylon|virgin silk|polyester|polypropylene|\bpga\b/i;
+var PNAME = {}; PRODS.forEach(function (x) { PNAME[x[0]] = x[2]; });
+function prodOf(m, pg) {
+  if (m == null) return [];
+  var out = [];
+  PRODS.forEach(function (x) { if (x[3] && x[3].test(m)) out.push(x[0]); });
+  if (CHI_RE.test(m)) out.push(pg === DENT && !/nhãn khoa|giác mạc|\bmắt\b/i.test(m) ? "NK-CHI" : "MK-CHI");
+  return out;
+}
+function prods(p) { if (!p._pd) p._pd = prodOf(p.m, p.pg); return p._pd; }
+function grp(p) { return p.g === "kh" && prods(p).length ? "sp" : p.g; }       // bài có tên sản phẩm MMH ⇒ nhóm Sản phẩm
+function fmt(p) { return (p.md && p.md.t) || p.t || "text"; }
+
+/* ═════════ v1.4 · MỨC THƯỜNG CỦA CHÍNH TRANG (dữ liệu 365 ngày) ⇒ Cao / Khá / Trung bình / Thấp ═════════ */
+function baseRows() {
+  if (D._base) return D._base;
+  var B = (D.base || []).map(function (r) { return { id: r[0], pg: r[1], d: r[2], t: r[3], v: num(r[4]), re: num(r[5]), co: num(r[6]), sh: num(r[7]), cl: num(r[8]), g: r[10], sp: num(r[11]), are: num(r[12]), an: num(r[13]), m: r[14] }; });
+  if (!B.length) B = (D.posts || []).map(function (p) { return { id: p.id, pg: p.pg, d: p.d, t: fmt(p), v: reach(p), re: num(p.re), co: num(p.co), sh: num(p.sh), cl: num(p.cl), g: p.g, sp: p.ad ? num(p.ad.sp) : 0, are: p.ad ? num(p.ad.re) : 0, an: p.ad ? num(p.ad.n) : 0, m: p.m }; });
+  return (D._base = B);
+}
+function pctl(a, q) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }), i = (b.length - 1) * q, lo = Math.floor(i); return b[lo] + (b[Math.min(lo + 1, b.length - 1)] - b[lo]) * (i - lo); }
+function band(arr) { return arr.length >= 6 ? { p25: pctl(arr, .25), p50: pctl(arr, .5), p75: pctl(arr, .75), n: arr.length } : null; }
+/* inv = số càng thấp càng tốt (chi phí) */
+function verdict(v, bd, inv) {
+  if (!bd || v == null || !isFinite(v)) return { k: "na", t: "Chưa đủ dữ liệu so" };
+  var hi = inv ? v <= bd.p25 : v >= bd.p75, mid = inv ? v <= bd.p50 : v >= bd.p50, lo = inv ? v > bd.p75 : v < bd.p25;
+  return hi ? { k: "up", t: inv ? "Tốt (rẻ)" : "Cao" } : mid ? { k: "ok", t: "Khá" } : lo ? { k: "lo", t: inv ? "Đắt" : "Thấp" } : { k: "mid", t: "Trung bình" };
+}
+function vchip(vd) { return '<span class="vd ' + vd.k + '">' + esc(vd.t) + "</span>"; }
+function baseFor(f) { var pg = U.page; return baseRows().filter(function (b) { return (pg === "all" || b.pg === pg) && (!f || f(b)); }); }
+function bER(b) { return b.v ? (b.re + b.co + b.sh) / b.v : 0; }
+function pctS(x) { return (x * 100 >= 10 ? Math.round(x * 100) : Math.round(x * 1000) / 10).toString().replace(".", ",") + "%"; }
+
+/* ═════════ quảng cáo cả khoảng (máy chủ gọi thẳng Meta: tiếp cận không đếm trùng ⇒ MIR đúng) ═════════ */
+var ADS = { key: "", d: null, busy: false };
+function adSum(rg, cb) {
+  var k = rg.from + "|" + rg.to + "|" + (D && D.gen || "");
+  if (ADS.key === k && ADS.d) return ADS.d;
+  if (!ADS.busy && auth()) { ADS.busy = true; api("spAdSum", { from: rg.from, to: rg.to }).then(function (r) { ADS.busy = false; if (r && r.ok) { ADS.key = k; ADS.d = r; if (cb) cb(); } }, function () { ADS.busy = false; }); }
+  return null;
+}
+/* MIR theo cách MMH: Event / Product theo tên chiến dịch (d.m.yyyy - Event|Product - …) */
+function campKind(n) { return /\bevent\b|sự kiện|workshop|hội thảo|webinar/i.test(n) ? "Event" : /\bproduct\b|sản phẩm/i.test(n) ? "Product" : "Khác"; }
+
+/* ═════════ đọc nhanh chỉ số ═════════ */
+var MET = [
+  ["er", "Tỷ lệ tương tác", "Tương tác ÷ người xem bài. Bài càng chạm đúng người quan tâm thì tỷ lệ càng cao."],
+  ["rpp", "Người xem trung bình / bài", "Mức lan toả của 1 bài."],
+  ["ctrp", "Tỷ lệ nhấp của bài", "Nhấp (xem ảnh, mở link, xem thêm) ÷ người xem bài."],
+  ["mir", "MIR quảng cáo", "Kết quả (tin nhắn, khách để lại thông tin…) ÷ người tiếp cận. Định nghĩa theo KPI MMH C17-01 / C17-02."],
+  ["cpr", "Chi phí / kết quả", "Tiền bỏ ra cho 1 kết quả quảng cáo. Càng thấp càng tốt."],
+  ["cpm", "Chi phí / 1.000 lượt hiển thị", "Giá để quảng cáo hiện 1.000 lần. Càng thấp càng tốt."],
+  ["ctr", "Tỷ lệ nhấp quảng cáo (CTR)", "Nhấp ÷ lượt hiển thị."],
+  ["fq", "Tần suất", "Mỗi người thấy quảng cáo bao nhiêu lần. Trên 3 thường gây nhàm, nên đổi nội dung hoặc mở rộng tệp."]
+];
+function metricsCard(P, A, rg) {
+  var cur = {}, bd = {}, sum = function (a, f) { return a.reduce(function (s, x) { return s + f(x); }, 0); };
+  var rc = sum(P, reach), en = sum(P, eng), cl = sum(P, function (p) { return num(p.cl); });
+  cur.er = rc ? en / rc : null; cur.rpp = P.length ? rc / P.length : null; cur.ctrp = rc ? cl / rc : null;
+  var B = baseFor(function (b) { return b.v > 0; });
+  bd.er = band(B.map(bER)); bd.rpp = band(B.map(function (b) { return b.v; })); bd.ctrp = band(B.map(function (b) { return b.cl / b.v; }));
+  var S = adSum(rg, function () { if (U.view === "sum") renderSum(); }), sp, re, im, n, clk, live = !!S;
+  if (S) { var ac = S.acct.length ? S.acct : S.camps; sp = sum(ac, function (x) { return num(x.sp); }); re = sum(ac, function (x) { return num(x.re); }); im = sum(ac, function (x) { return num(x.im); }); n = sum(S.camps, function (x) { return num(x.n); }); clk = sum(ac, function (x) { return num(x.cl); }); }
+  else { sp = sumCol(A, 4); re = sumCol(A, 6); im = sumCol(A, 7); clk = sumCol(A, 9); n = sumCol(A, 10); }
+  cur.mir = re ? n / re : null; cur.cpr = n ? sp / n : null; cur.cpm = im ? sp / im * 1000 : null; cur.ctr = im ? clk / im : null; cur.fq = re ? im / re : null;
+  // mức thường quảng cáo: từng tháng 12 tháng gần nhất (số ngày cộng lại ⇒ chỉ dùng cho chi phí / CTR; MIR dùng từng bài có quảng cáo)
+  var mo = {}; (D.ads || []).forEach(function (r) { var k = r[0].slice(0, 7); var o = mo[k] || (mo[k] = [0, 0, 0, 0]); o[0] += num(r[4]); o[1] += num(r[7]); o[2] += num(r[9]); o[3] += num(r[10]); });
+  var M = Object.keys(mo).map(function (k) { return mo[k]; });
+  bd.cpm = band(M.filter(function (o) { return o[1]; }).map(function (o) { return o[0] / o[1] * 1000; }));
+  bd.ctr = band(M.filter(function (o) { return o[1]; }).map(function (o) { return o[2] / o[1]; }));
+  bd.cpr = band(M.filter(function (o) { return o[3]; }).map(function (o) { return o[0] / o[3]; }));
+  bd.mir = band(baseFor(function (b) { return b.are > 0 && b.an > 0; }).map(function (b) { return b.an / b.are; }));
+  var fmtv = { er: pctS, rpp: nk, ctrp: pctS, mir: pctS, cpr: money, cpm: money, ctr: pctS, fq: function (x) { return x.toFixed(1).replace(".", ","); } };
+  var inv = { cpr: 1, cpm: 1 };
+  var rows = MET.map(function (m) {
+    var k = m[0], v = cur[k], vd;
+    if (k === "fq") vd = v == null ? { k: "na", t: "Không có quảng cáo" } : v > 3 ? { k: "lo", t: "Cao, dễ nhàm" } : v >= 1.5 ? { k: "ok", t: "Hợp lý" } : { k: "mid", t: "Thấp" };
+    else vd = v == null ? { k: "na", t: "Không có số liệu" } : verdict(v, bd[k], inv[k]);
+    var norm = k === "fq" ? "1,5 đến 3" : bd[k] ? fmtv[k](bd[k].p50) : "·";
+    return "<tr><td><b>" + esc(m[1]) + '</b><div class="m">' + esc(m[2]) + '</div></td><td class="n"><b>' + (v == null ? "·" : fmtv[k](v)) + '</b></td><td class="n">' + norm + "</td><td>" + vchip(vd) + "</td></tr>";
+  }).join("");
+  return '<div class="card pad"><div class="chd"><h3>Đọc nhanh chỉ số</h3><span class="sm">So với mức thường của chính trang (trung vị 12 tháng)' + (live ? "" : " · quảng cáo đang dùng số theo ngày, chờ số cả khoảng") + "</span></div>" +
+    '<div class="tscroll"><table class="tb met"><tr><th>Chỉ số</th><th class="n">Khoảng này</th><th class="n">Mức thường</th><th>Đánh giá</th></tr>' + rows + "</table></div>" +
+    '<p class="sm">Cao = thuộc 25% tốt nhất của trang · Khá = trên mức thường · Trung bình = dưới mức thường · Thấp = thuộc 25% kém nhất.</p></div>';
+}
+
+/* ═════════ nhận định tự động (quy tắc, có số bài làm căn cứ) ═════════ */
+function insights(P, PP, rg) {
+  var L = [], sum = function (a, f) { return a.reduce(function (s, x) { return s + f(x); }, 0); };
+  if (!P.length) return L;
+  var rc = sum(P, reach), rcP = sum(PP, reach);
+  if (PP.length) { var d = rcP ? (rc - rcP) / rcP : 0; L.push((d >= 0 ? "Tổng người xem bài tăng " : "Tổng người xem bài giảm ") + Math.abs(Math.round(d * 100)) + "% so với kỳ trước (" + P.length + " bài, kỳ trước " + PP.length + " bài)."); }
+  // nhóm
+  var G = {}; P.forEach(function (p) { var g = grp(p), o = G[g] || (G[g] = { n: 0, r: 0, e: 0 }); o.n++; o.r += reach(p); o.e += eng(p); });
+  var gs = Object.keys(G).filter(function (g) { return G[g].n >= 2; });
+  if (gs.length >= 2) { gs.sort(function (a, b) { return G[b].r / G[b].n - G[a].r / G[a].n; }); var a = G[gs[0]], b = G[gs[gs.length - 1]];
+    L.push("Bài " + GN[gs[0]] + " có người xem TB " + nk(a.r / a.n) + " / bài, gấp " + (a.r / a.n / Math.max(1, b.r / b.n)).toFixed(1).replace(".", ",") + " lần nhóm " + GN[gs[gs.length - 1]] + " (" + a.n + " và " + b.n + " bài)."); }
+  // định dạng
+  var F = {}; P.forEach(function (p) { var t = fmt(p), o = F[t] || (F[t] = { n: 0, r: 0, e: 0 }); o.n++; o.r += reach(p); o.e += eng(p); });
+  var fs = Object.keys(F).filter(function (t) { return F[t].n >= 2; }).sort(function (a, b) { return F[b].r / F[b].n - F[a].r / F[a].n; });
+  if (fs.length >= 2) L.push("Định dạng " + (FM[fs[0]] || fs[0]) + " lan toả tốt nhất: " + nk(F[fs[0]].r / F[fs[0]].n) + " người xem / bài, " + (FM[fs[fs.length - 1]] || fs[fs.length - 1]) + " thấp nhất: " + nk(F[fs[fs.length - 1]].r / F[fs[fs.length - 1]].n) + ".");
+  // bài nổi bật so với mức thường
+  var bd = band(baseFor(function (b) { return b.v > 0; }).map(function (b) { return b.v; }));
+  if (bd) { var hi = P.filter(function (p) { return reach(p) >= bd.p75; }).length; L.push(hi + " / " + P.length + " bài thuộc nhóm 25% nhiều người xem nhất của trang trong 12 tháng (từ " + nk(bd.p75) + " người xem trở lên)."); }
+  // sản phẩm
+  var PRC = {}; P.forEach(function (p) { prods(p).forEach(function (c) { var o = PRC[c] || (PRC[c] = { n: 0, r: 0 }); o.n++; o.r += reach(p); }); });
+  var pk = Object.keys(PRC).sort(function (a, b) { return PRC[b].n - PRC[a].n; });
+  if (pk.length) L.push("Sản phẩm được nhắc nhiều nhất: " + pk.slice(0, 3).map(function (c) { return PNAME[c] + " (" + PRC[c].n + " bài)"; }).join(", ") + ".");
+  // ngày đăng
+  var W = {}; P.forEach(function (p) { var d = pd(p.d).getDay(), o = W[d] || (W[d] = { n: 0, r: 0 }); o.n++; o.r += reach(p); });
+  var ws = Object.keys(W).filter(function (d) { return W[d].n >= 2; }).sort(function (a, b) { return W[b].r / W[b].n - W[a].r / W[a].n; });
+  if (ws.length >= 2) L.push("Bài đăng " + WD[ws[0]] + " có người xem TB cao nhất (" + nk(W[ws[0]].r / W[ws[0]].n) + ", " + W[ws[0]].n + " bài).");
+  var unk = P.filter(function (p) { return grp(p) === "sp" && !prods(p).length; }).length;
+  if (unk) L.push(unk + " bài sản phẩm chưa nhận ra đúng nhóm sản phẩm MMH (nội dung không ghi tên sản phẩm).");
+  return L;
+}
+
+/* ═════════ top bài theo chủ đề ═════════ */
+var TOPG = "all", TOPM = "reach";
+function topBlock(P) {
+  var f = { reach: reach, eng: eng, rate: function (p) { return reach(p) >= Math.max(30, median(P.map(reach)) * 0.5) ? rate(p) : -1; }, ad: function (p) { return p.ad && num(p.ad.re) ? -num(p.ad.sp) / num(p.ad.re) : -1e12; } }[TOPM];
+  var L = P.filter(function (p) { return TOPG === "all" || grp(p) === TOPG; }).sort(function (a, b) { return f(b) - f(a); }).filter(function (p) { return f(p) > -1e11 && f(p) !== -1; }).slice(0, 5);
+  var cnt = function (g) { return P.filter(function (p) { return g === "all" || grp(p) === g; }).length; };
+  var tab = function (g, t) { return '<button class="ro' + (TOPG === g ? " on" : "") + '" data-tg="' + g + '">' + esc(t) + " · " + cnt(g) + "</button>"; };
+  var mt = function (m, t) { return '<button class="ro' + (TOPM === m ? " on" : "") + '" data-tm="' + m + '">' + esc(t) + "</button>"; };
+  return '<div class="card pad" id="topc"><div class="chd"><h3>Top bài theo chủ đề</h3></div><div class="rgrid">' + tab("all", "Tất cả") + tab("sp", "Sản phẩm") + tab("ev", "Sự kiện & đào tạo") + tab("kh", "Khác") +
+    '</div><div class="rgrid" style="margin-top:6px"><span class="sm" style="align-self:center">Xếp theo</span>' + mt("reach", "Người xem") + mt("eng", "Tương tác") + mt("rate", "Tỷ lệ tương tác") + mt("ad", "Quảng cáo rẻ nhất / người") + "</div>" +
+    (L.length ? '<ol class="top5">' + L.map(function (p, i) {
+      var val = TOPM === "reach" ? nk(reach(p)) + " người xem" : TOPM === "eng" ? nk(eng(p)) + " tương tác" : TOPM === "rate" ? pct(eng(p), reach(p)) + " tương tác" : money(num(p.ad.sp) / num(p.ad.re)) + " / người";
+      return '<li data-open="' + esc(p.id) + '"><span class="rkn">' + (i + 1) + "</span>" + miniImg(p) + '<div class="tt"><div class="t">' + esc(String(p.m || "(không có chữ)").slice(0, 110)) + '</div><div class="m">' + esc(pageName(p.pg).replace("MANI ", "")) + " · " + ddmm(p.d) + " · " + esc(FM[fmt(p)] || fmt(p)) +
+        (prods(p).length ? " · " + esc(prods(p).map(function (c) { return PNAME[c]; }).join(", ")) : "") + '</div></div><b class="vv">' + val + "</b></li>"; }).join("") + "</ol>" : '<div class="empty">Không có bài trong nhóm này.</div>') + "</div>";
+}
+
+/* ═════════ so sánh định dạng ═════════ */
+function formatBlock(P) {
+  var F = {}; P.forEach(function (p) { var t = fmt(p), o = F[t] || (F[t] = { t: t, L: [] }); o.L.push(p); });
+  var rows = Object.keys(F).map(function (t) { var L = F[t].L, r = L.map(reach); return { t: t, n: L.length, avg: r.reduce(function (a, b) { return a + b; }, 0) / L.length, med: median(r), er: L.reduce(function (s, p) { return s + eng(p); }, 0) / Math.max(1, r.reduce(function (a, b) { return a + b; }, 0)), best: L.slice().sort(function (a, b) { return reach(b) - reach(a); })[0] }; })
+    .sort(function (a, b) { return b.avg - a.avg; });
+  if (!rows.length) return "";
+  var mx = Math.max.apply(null, rows.map(function (r) { return r.avg; }).concat([1])), mxe = Math.max.apply(null, rows.map(function (r) { return r.er; }).concat([0.0001]));
+  var ok = rows.filter(function (r) { return r.n >= 2; });
+  var win = ok.length >= 2 ? '<p class="win2">' + esc(FM[ok[0].t] || ok[0].t) + " đang hiệu quả nhất về lan toả: TB " + nk(ok[0].avg) + " người xem / bài" + (ok[ok.length - 1] ? ", gấp " + (ok[0].avg / Math.max(1, ok[ok.length - 1].avg)).toFixed(1).replace(".", ",") + " lần " + esc(FM[ok[ok.length - 1].t] || ok[ok.length - 1].t) : "") + ".</p>" : "";
+  return '<div class="card pad"><div class="chd"><h3>So sánh định dạng bài</h3><span class="sm">Trung vị ít bị 1 bài đột biến kéo lệch</span></div>' + win +
+    '<div class="tscroll"><table class="tb fmt"><tr><th>Định dạng</th><th class="n">Bài</th><th class="w">Người xem TB / bài</th><th class="n">Trung vị</th><th class="w">Tỷ lệ tương tác</th><th>Bài tốt nhất</th></tr>' +
+    rows.map(function (r) { return "<tr><td><b>" + esc(FM[r.t] || r.t) + '</b></td><td class="n">' + r.n + '</td><td class="w"><div class="cbar"><i style="width:' + (r.avg / mx * 100) + '%"></i></div><b>' + nk(r.avg) + '</b></td><td class="n">' + nk(r.med) +
+      '</td><td class="w"><div class="cbar"><i style="width:' + (r.er / mxe * 100) + '%;background:#B8651A"></i></div><b>' + pctS(r.er) + '</b></td><td><div class="mini0" data-open="' + esc(r.best.id) + '" style="cursor:pointer">' + miniImg(r.best) + '<div class="m">' + nk(reach(r.best)) + " người xem · " + ddmm(r.best.d) + "</div></div></td></tr>"; }).join("") +
+    "</table></div>" + (rows.some(function (r) { return r.n < 2; }) ? '<p class="sm">Định dạng chỉ có 1 bài chưa đủ để kết luận.</p>' : "") + "</div>";
+}
+
+/* ═════════ màn SẢN PHẨM ═════════ */
+var PROD_OPEN = "";
+function renderProd() {
+  var rg = RG(), P = postsIn({ allG: true, allAd: true, noQ: true }).filter(function (p) { return p.m != null; });
+  var bd = band(baseFor(function (b) { return b.v > 0; }).map(bER)), bdr = band(baseFor(function (b) { return b.v > 0; }).map(function (b) { return b.v; }));
+  var by = {}; P.forEach(function (p) { prods(p).forEach(function (c) { (by[c] = by[c] || []).push(p); }); });
+  var unk = P.filter(function (p) { return grp(p) === "sp" && !prods(p).length; });
+  var h = warnBox() + '<div class="fbar">' + rangeBtn() + '<div class="seg">' + segBtn("page", "all", "Cả 2 trang") + Object.keys(D.pages || {}).map(function (id) { return segBtn("page", id, pageName(id).replace("MANI ", "")); }).join("") + "</div>" +
+    '<span class="sm">' + P.filter(function (p) { return prods(p).length; }).length + " / " + P.length + " bài nhắc tới sản phẩm MMH</span></div>";
+  ["nk", "mk", "ng"].forEach(function (sp) {
+    var G = PRODS.filter(function (x) { return x[1] === sp; });
+    h += '<h3 class="sec">' + SPEC[sp] + '</h3><div class="pgrid">' + G.map(function (x) {
+      var L = by[x[0]] || [], r = L.reduce(function (s, p) { return s + reach(p); }, 0), e = L.reduce(function (s, p) { return s + eng(p); }, 0);
+      var ad = L.filter(function (p) { return p.ad; }), asp = ad.reduce(function (s, p) { return s + num(p.ad.sp); }, 0), are = ad.reduce(function (s, p) { return s + num(p.ad.re); }, 0), an = ad.reduce(function (s, p) { return s + num(p.ad.n); }, 0);
+      var best = L.slice().sort(function (a, b) { return reach(b) - reach(a); })[0];
+      if (!L.length) return '<div class="pcard empty0"><b>' + esc(x[2]) + '</b><span class="sm">Chưa có bài trong khoảng này</span></div>';
+      return '<button class="pcard' + (PROD_OPEN === x[0] ? " on" : "") + '" data-pc="' + x[0] + '"><b>' + esc(x[2]) + '</b><div class="pk"><div><span>Bài</span><b>' + L.length + '</b></div><div><span>Người xem TB</span><b>' + nk(r / L.length) + "</b>" + vchip(verdict(r / L.length, bdr)) + '</div><div><span>Tỷ lệ tương tác</span><b>' + pct(e, r) + "</b>" + vchip(verdict(r ? e / r : null, bd)) + "</div>" +
+        (ad.length ? '<div><span>Chi phí QC · MIR</span><b>' + money(asp) + "</b><em>MIR " + (are ? pctS(an / are) : "·") + "</em></div>" : '<div><span>Quảng cáo</span><b>·</b><em>Chưa chạy</em></div>') + "</div>" +
+        (best ? '<div class="pbest">' + miniImg(best) + '<span class="m">Tốt nhất: ' + nk(reach(best)) + " người xem · " + ddmm(best.d) + "</span></div>" : "") + "</button>";
+    }).join("") + "</div>";
+    if (PRODS.some(function (x) { return x[1] === sp && x[0] === PROD_OPEN; })) h += prodList(by[PROD_OPEN] || [], PNAME[PROD_OPEN]);
+  });
+  if (unk.length) h += '<h3 class="sec">Bài sản phẩm chưa nhận ra nhóm · ' + unk.length + "</h3>" + '<div class="card pad">' + unk.slice(0, 12).map(function (p) { return '<div class="mini" data-open="' + esc(p.id) + '">' + miniImg(p) + '<div style="flex:1;min-width:0"><div class="t">' + esc(String(p.m || "").slice(0, 140)) + '</div><div class="m">' + ddmm(p.d) + " · " + nk(reach(p)) + " người xem</div></div></div>"; }).join("") + '<p class="sm">Bài không ghi tên sản phẩm cụ thể. Ghi rõ tên (JIZAI, DIA-BURS, Manipler…) trong nội dung để app tự xếp đúng nhóm.</p></div>';
+  h += '<p class="sm">Nhóm sản phẩm theo bảng 15 nhóm sản phẩm MMH dùng chung với hệ thống theo dõi thầu. App nhận ra nhóm qua tên sản phẩm trong nội dung bài.</p>';
+  $("main").innerHTML = h; wireFilters(); wirePosts();
+  document.querySelectorAll("[data-pc]").forEach(function (b) { b.onclick = function () { PROD_OPEN = PROD_OPEN === b.getAttribute("data-pc") ? "" : b.getAttribute("data-pc"); var y = window.scrollY; renderProd(); window.scrollTo(0, y); }; });
+}
+function prodList(L, name) {
+  L = L.slice().sort(function (a, b) { return reach(b) - reach(a); });
+  return '<div class="card pad plist"><div class="chd"><h3>' + esc(name) + " · " + L.length + ' bài</h3><span class="sm">Xếp theo người xem</span></div>' + L.map(function (p) {
+    return '<div class="mini" data-open="' + esc(p.id) + '">' + miniImg(p) + '<div style="flex:1;min-width:0"><div class="t">' + esc(String(p.m || "").slice(0, 140)) + '</div><div class="m">' + esc(pageName(p.pg).replace("MANI ", "")) + " · " + ddmm(p.d) + " · " + esc(FM[fmt(p)] || fmt(p)) + (p.ad ? " · QC " + money(p.ad.sp) : "") + '</div></div><div style="text-align:right"><b>' + nk(reach(p)) + '</b><div class="m">' + pct(eng(p), reach(p)) + " tương tác</div></div></div>"; }).join("") + "</div>";
+}
+
+/* ═════════ cài app ra màn hình chính ═════════ */
+var INST = { ev: null };
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); INST.ev = e; instBtn(); });
+window.addEventListener("appinstalled", function () { INST.ev = null; instBtn(); toast("Đã cài MMH Social Pulse ra màn hình."); });
+function standalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+function instBtn() { var b = $("inst"); if (b) b.hidden = standalone() || !auth(); }
+function install() {
+  if (INST.ev) { INST.ev.prompt(); INST.ev.userChoice.then(function () { INST.ev = null; instBtn(); }); return; }
+  var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && "ontouchend" in document), safari = /safari/i.test(ua) && !/chrome|crios|fxios|edg/i.test(ua);
+  var steps = ios ? ["Mở trang này bằng Safari.", "Bấm nút Chia sẻ (hình vuông có mũi tên lên) ở thanh dưới.", "Chọn Thêm vào MH chính, rồi bấm Thêm.", "Biểu tượng Social Pulse hiện trên màn hình, mở như một app."]
+    : safari ? ["Trên thanh menu Safari, chọn Tệp ▸ Thêm vào Dock.", "Bấm Thêm. App mở ở cửa sổ riêng như ứng dụng."]
+    : /android/i.test(ua) ? ["Bấm nút ⋮ ở góc phải trên của Chrome.", "Chọn Cài đặt ứng dụng (hoặc Thêm vào màn hình chính).", "Bấm Cài đặt."]
+    : ["Trên thanh địa chỉ Chrome / Edge, bấm biểu tượng Cài đặt (màn hình có mũi tên) ở bên phải.", "Hoặc bấm ⋮ ▸ Truyền, lưu và chia sẻ ▸ Cài đặt trang dưới dạng ứng dụng.", "Bấm Cài đặt. App mở ở cửa sổ riêng, có biểu tượng trên màn hình."];
+  var s = $("shade");
+  s.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><h3>Cài Social Pulse ra màn hình</h3><ol class="steps">' + steps.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ol><p class="sm">Cài xong, app mở thẳng không qua trình duyệt và tự cập nhật số liệu mới.</p><div class="act"><button class="btn pri" id="cx">Đã hiểu</button></div></div>';
+  s.hidden = false; s.onclick = function (e) { if (e.target === s) closeViewer(true); }; $("cx").onclick = function () { closeViewer(true); };
+}
+
+/* ═════════ gần thời gian thực: hỏi thế hệ dữ liệu mỗi phút, có bài mới ⇒ tải lại; nút "Lấy bài mới ngay" ═════════ */
+var LIVE = { t: 0 };
+function liveCheck() {
+  if (!D || !auth() || LOADING || document.hidden) return;
+  api("spGen", {}).then(function (g) { if (g && g.ok && g.gen && D && g.gen !== D.gen) { ADS.key = ""; load(false); } }, function () {});
+}
+setInterval(liveCheck, 60000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - LIVE.t > 20000) { LIVE.t = Date.now(); liveCheck(); } });
+function freshNow() {
+  var s = $("sync"); s.hidden = false; s.textContent = "Đang lấy bài mới từ Facebook…";
+  $("reload").classList.add("spin");
+  api("spFresh", {}).then(function (r) {
+    $("reload").classList.remove("spin");
+    if (r && r.busy) toast(r.note || "Máy chủ đang bận, thử lại sau ít phút.");
+    ADS.key = ""; load(false);
+    if (r && r.summary) { var n = r.summary.rows && r.summary.rows.POSTS; toast(n ? "Đã cập nhật " + n + " bài trong 3 ngày gần nhất." : "Đã kiểm tra, chưa có bài mới."); }
+  }, function (e) { $("reload").classList.remove("spin"); toast("Chưa lấy được: " + e.message); load(false); });
+}
+function syncLabel() { if (!D) return ""; var t = (D.sync && (D.sync.quick > D.sync.at ? D.sync.quick : D.sync.at)) || D.at || ""; return "Facebook " + (t.slice(0, 10) === dayStr(new Date()) ? t.slice(11, 16) : ddmm(t) + " " + t.slice(11, 16)); }
+
+
 /* ═════════ BIỂU ĐỒ (1 trục, rê chuột xem số) ═════════ */
 function chartCard(title, B, i, unit, isMoney) {
   var vals = B.keys.map(function (k) { return B.v[k][i]; }), tot = vals.reduce(function (a, b) { return a + b; }, 0);
@@ -565,9 +809,14 @@ function renderSum() {
     kpiTile("Người xem trang", nk(pv), pv, pvP, "Số người xem nội dung của trang mỗi ngày, cộng các ngày.") +
     kpiTile("Theo dõi mới", n0(fl), fl, flP, "Số người mới theo dõi trang.") +
     kpiTile("Chi phí quảng cáo", money(sp), sp, AP.length || D.from <= rg.pf ? spP : null, "Tổng chi phí 2 tài khoản quảng cáo trong khoảng.") +
-    kpiTile("Chi phí / 1.000 lượt hiển thị", im ? money(sp / im * 1000) : "·", im ? sp / im : 0, imP ? spP / imP : null, "Giá để quảng cáo hiện 1.000 lần. Càng thấp càng tốt.", 1) +
+    (function () { var S = adSum(rg, function () { if (U.view === "sum") renderSum(); }), n0x = 0, rex = 0;
+      if (S) { S.camps.forEach(function (c) { n0x += num(c.n); }); (S.acct.length ? S.acct : S.camps).forEach(function (c) { rex += num(c.re); }); }
+      return kpiTile("MIR quảng cáo", S ? (rex ? pctS(n0x / rex) : "·") : "…", 0, null, "Kết quả ÷ người tiếp cận của quảng cáo trong khoảng (KPI MMH C17-01 / C17-02). Tiếp cận lấy thẳng từ Meta, không đếm trùng."); })() +
     kpiTile("Chi phí / nhấp", cl ? money(sp / cl) : "·", cl ? sp / cl : 0, clP ? spP / clP : null, "Giá trung bình cho 1 lượt nhấp. Càng thấp càng tốt.", 1) +
     kpiTile("Kết quả quảng cáo", n0(res), res, resP || null, "Số kết quả theo mục tiêu từng chiến dịch (tin nhắn, khách để lại thông tin, nhấp…).") + "</div>";
+  var IN = insights(P, PP, rg);
+  if (IN.length) h += '<div class="card pad ins"><h3>Nhận định nhanh · ' + esc(rg.label) + '</h3><ul>' + IN.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+  h += metricsCard(P, A, rg);
   // ② nổi bật
   var mR = median(P.map(reach)), mRate = median(P.map(rate));
   var byReach = P.slice().sort(function (a, b) { return reach(b) - reach(a); })[0];
@@ -578,7 +827,10 @@ function renderSum() {
   var spTot = sum(ap, function (p) { return num(p.ad.sp); });
   var bestAd = ap.filter(function (p) { return num(p.ad.sp) >= spTot * 0.05; }).sort(function (a, b) { return num(a.ad.sp) / num(a.ad.re) - num(b.ad.sp) / num(b.ad.re); })[0];
   // chiến dịch: chỉ so CÙNG MỤC TIÊU (1 tin nhắn ≠ 1 lượt nhấp) ⇒ mỗi mục tiêu 1 chiến dịch tốt nhất
-  var cs = campAgg(A), bestBy = bestPerType(cs);
+  var cs = campAgg(A), SS = adSum(rg);
+  if (SS && SS.camps.length) { var fl = {}; cs.forEach(function (c) { fl[c.id] = c; });
+    cs = SS.camps.map(function (c) { var o = fl[c.id] || {}; return { id: c.id, name: c.name, sp: num(c.sp), re: num(c.re), im: num(c.im), cl: num(c.cl), n: num(c.n), type: c.type || o.type, warn: num(c.fq) > 3 ? "Tần suất " + String(num(c.fq).toFixed(1)).replace(".", ",") : "", first: o.first || rg.from, last: o.last || rg.to, fq: num(c.fq), live: 1 }; }); }
+  var bestBy = bestPerType(cs);
   function xTimes(v, base) { if (!base || !v) return ""; var x = v / base; return x >= 1.05 ? "×" + x.toFixed(1).replace(".", ",") + " so với bài trung vị" : ""; }
   function hiPost(lab, p, big, sub) { if (!p) return "";
     var img = p.md && (p.md.p || (p.md.im || [])[0]);
@@ -594,6 +846,7 @@ function renderSum() {
       '<span class="bsub">' + (o.n > 1 ? "Rẻ hơn " + Math.max(0, Math.round((1 - cpr / o.avg) * 100)) + "% so với trung bình " + o.n + " chiến dịch cùng mục tiêu (" + money(o.avg) + ")" : "Chiến dịch duy nhất có mục tiêu này") + '</span><span class="bmsg">' + esc(c.name) + "</span>" +
       '<span class="bmeta">' + money(c.sp) + " · " + n0(c.n) + " " + esc(resName(c.type)) + " · " + ddmm(c.first) + " - " + ddmm(c.last) + "</span></div></div>"; });
   h += hi ? '<h3 class="sec">Hiệu quả cao nhất · ' + esc(rg.label) + '</h3><div class="bests">' + hi + "</div>" : '<div class="empty">Không có bài đăng hay quảng cáo trong khoảng này.</div>';
+  h += topBlock(P) + formatBlock(P);
   // ③ xu hướng: 3 biểu đồ nhỏ, mỗi biểu đồ 1 trục
   var days = {}; R.forEach(function (r) { var o = days[r[0]] || (days[r[0]] = [0, 0, 0]); o[0] += num(r[6]); o[1] += num(r[7]); });
   A.forEach(function (r) { var o = days[r[0]] || (days[r[0]] = [0, 0, 0]); o[2] += num(r[4]); });
@@ -607,6 +860,8 @@ function renderSum() {
   // ⑥ chiến dịch
   h += '<div class="card pad"><div class="chd"><h3>Xếp hạng chiến dịch quảng cáo</h3><span class="sm">Nhóm theo mục tiêu, trong nhóm xếp chi phí / kết quả rẻ nhất trước</span></div>' + campTable(cs, bestBy) + "</div>";
   $("main").innerHTML = h; wireFilters(); wirePosts();
+  document.querySelectorAll("[data-tg]").forEach(function (b) { b.onclick = function () { TOPG = b.getAttribute("data-tg"); var y = window.scrollY; renderSum(); window.scrollTo(0, y); }; });
+  document.querySelectorAll("[data-tm]").forEach(function (b) { b.onclick = function () { TOPM = b.getAttribute("data-tm"); var y = window.scrollY; renderSum(); window.scrollTo(0, y); }; });
   document.querySelectorAll("[data-ss]").forEach(function (t) { t.onclick = function () { SUMSORT = t.getAttribute("data-ss"); var y = window.scrollY; renderSum(); window.scrollTo(0, y); }; });
   var mb = $("rkmore"); if (mb) mb.onclick = function () { document.querySelectorAll(".rk tr.more").forEach(function (r) { r.classList.remove("more"); }); mb.remove(); };
 }
@@ -653,10 +908,11 @@ function campTable(cs, bestBy) {
   var tsp = {}; cs.forEach(function (c) { tsp[c.type] = (tsp[c.type] || 0) + c.sp; });
   var L = cs.slice().sort(function (a, b) { if (a.type !== b.type) return (tsp[b.type] || 0) - (tsp[a.type] || 0); var x = a.n ? a.sp / a.n : 1e15, y = b.n ? b.sp / b.n : 1e15; return x - y || b.sp - a.sp; });
   var spMax = Math.max.apply(null, cs.map(function (c) { return c.sp; }).concat([1])), lastT = null;
-  return '<div class="tscroll"><table class="tb rk"><tr><th>Chiến dịch</th><th class="n w">Chi phí</th><th class="n">Kết quả</th><th class="n">Chi phí / KQ</th><th class="n">Nhấp</th><th class="n">Chi phí / nhấp</th><th class="n">CTR</th><th>Thời gian</th></tr>' +
-    L.map(function (c) { var grp = c.type !== lastT ? '<tr class="grp"><td colspan="8">Mục tiêu: ' + esc(resName(c.type)) + "</td></tr>" : ""; lastT = c.type;
+  var mb = band(cs.filter(function (c) { return c.re && c.n; }).map(function (c) { return c.n / c.re; }));
+  return '<div class="tscroll"><table class="tb rk"><tr><th>Chiến dịch</th><th class="n w">Chi phí</th><th class="n">Kết quả</th><th class="n">Chi phí / KQ</th><th class="n">MIR</th><th class="n">Nhấp</th><th class="n">Chi phí / nhấp</th><th class="n">CTR</th><th>Thời gian</th></tr>' +
+    L.map(function (c) { var grp = c.type !== lastT ? '<tr class="grp"><td colspan="9">Mục tiêu: ' + esc(resName(c.type)) + "</td></tr>" : ""; lastT = c.type;
       return grp + "<tr" + (win[c.id] ? ' class="win"' : "") + "><td>" + (win[c.id] ? '<span class="tg win">' + ic("trophy", 11) + "Hiệu quả nhất</span> " : "") + esc(c.name) + (c.warn ? ' <span class="warn" data-tip="Một người thấy quảng cáo quá 3 lần: nên đổi nội dung hoặc mở rộng tệp.">' + esc(c.warn) + "</span>" : "") + "</td>" +
-      '<td class="n w"><div class="cbar"><i style="width:' + (c.sp / spMax * 100) + '%"></i></div><b>' + money(c.sp) + '</b></td><td class="n">' + (c.n ? n0(c.n) : "·") + '</td><td class="n"><b>' + (c.n ? money(c.sp / c.n) : "·") + '</b></td><td class="n">' + nk(c.cl) + '</td><td class="n">' + (c.cl ? money(c.sp / c.cl) : "·") + '</td><td class="n">' + pct(c.cl, c.im) + "</td><td>" + ddmm(c.first) + " - " + ddmm(c.last) + "</td></tr>"; }).join("") + "</table></div>";
+      '<td class="n w"><div class="cbar"><i style="width:' + (c.sp / spMax * 100) + '%"></i></div><b>' + money(c.sp) + '</b></td><td class="n">' + (c.n ? n0(c.n) : "·") + '</td><td class="n"><b>' + (c.n ? money(c.sp / c.n) : "·") + '</b></td><td class="n">' + (c.re && c.n ? pctS(c.n / c.re) + (mb ? " " + vchip(verdict(c.n / c.re, mb)) : "") : "·") + '</td><td class="n">' + nk(c.cl) + '</td><td class="n">' + (c.cl ? money(c.sp / c.cl) : "·") + '</td><td class="n">' + pct(c.cl, c.im) + "</td><td>" + ddmm(c.first) + " - " + ddmm(c.last) + "</td></tr>"; }).join("") + "</table></div>";
 }
 
 /* ═════════ ô chọn khoảng thời gian ═════════ */
@@ -703,14 +959,16 @@ function start() {
   chrome(true);
   $("me").innerHTML = '<span class="av dent">' + esc(String(a.user.pic).slice(0, 2).toUpperCase()) + "</span><span>" + esc(a.user.pic) + "</span>";
   $("me").onclick = account;
-  var c = ls(LS_BOOT); if (c && c.d && !D) D = c.d;     // mở ngay bằng bản lưu trên máy
+  var c = ls(LS_BOOT); if (c && c.d && !D) { D = c.d; norm(); }     // mở ngay bằng bản lưu trên máy
+  instBtn();
   setView(U.view || "sum");
   load(false);
 }
 document.querySelectorAll("[data-v]").forEach(function (b) { b.onclick = function () { setView(b.getAttribute("data-v")); }; });
 document.querySelectorAll("#bnav [data-ic]").forEach(function (i) { i.outerHTML = ic(i.getAttribute("data-ic"), 20); });
-$("reload").innerHTML = ic("ref", 18); $("reload").onclick = function () { load(true); };
+$("reload").innerHTML = ic("ref", 18); $("reload").onclick = freshNow; $("reload").title = "Lấy bài mới từ Facebook ngay";
+$("inst").innerHTML = ic("dl", 16) + "<span>Cài app</span>"; $("inst").onclick = install;
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
-window.SP = { state: U, data: function () { return D; }, open: openPost };
+window.SP = { state: U, data: function () { return D; }, open: openPost, prodOf: prodOf, live: liveCheck };
 start();
 })();

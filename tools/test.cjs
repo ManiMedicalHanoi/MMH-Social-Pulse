@@ -8,7 +8,7 @@ async function page(b, opt, logged) {
   const ctx = await b.newContext(opt); const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/script\.google\.com/, (r) => { const u = new URL(r.request().url()); const a = u.searchParams.get('action'); const cb = u.searchParams.get('callback');
-    const qq = Object.fromEntries(u.searchParams.entries()); let j = a === 'spBoot' ? mock.boot(qq) : a === 'spMedia' ? mock.media(qq.ids) : { ok: false, error: 'x' }; (global.CALLS = global.CALLS || []).push(a + ' ' + (qq.from || '') + ' ' + (qq.to || '')); const body = cb ? cb + '(' + JSON.stringify(j) + ')' : JSON.stringify(j);
+    const qq = Object.fromEntries(u.searchParams.entries()); let j = a === 'spBoot' ? mock.boot(qq) : a === 'spMedia' ? mock.media(qq.ids) : a === 'spAdSum' ? mock.adSum(qq) : a === 'spGen' ? { ok: true, gen: mock.GEN.v } : a === 'spFresh' ? (mock.GEN.v = 'g2', { ok: true, summary: { rows: { POSTS: 3 } }, gen: 'g2' }) : { ok: false, error: 'x' }; (global.CALLS = global.CALLS || []).push(a + ' ' + (qq.from || '') + ' ' + (qq.to || '')); const body = cb ? cb + '(' + JSON.stringify(j) + ')' : JSON.stringify(j);
     r.fulfill({ status: 200, contentType: cb ? 'application/javascript' : 'application/json', headers: { 'access-control-allow-origin': '*' }, body }); });
   await pg.route(/facebook\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<body style="margin:0;background:#000;color:#fff;display:grid;place-items:center;height:100vh;font:16px sans-serif">Trình phát video Facebook</body>' }));
   if (logged) await pg.addInitScript(() => localStorage.setItem('mmh_tk', JSON.stringify({ tk: 'x', exp: Date.now() + 9e8, user: { pic: 'Giang' } })));
@@ -26,8 +26,22 @@ async function page(b, opt, logged) {
   const s1 = await pg.textContent('.rk tr:nth-child(2) .rkn'); await pg.click('[data-ss="rate"]'); await pg.waitForTimeout(200);
   ok('xếp hạng theo tỷ lệ tương tác', /↓/.test(await pg.textContent('[data-ss="rate"]')), s1);
   await pg.hover('.three .hb >> nth=3'); await pg.waitForTimeout(150); await pg.hover('.three .hb >> nth=4'); ok('rê chuột cột ⇒ hiện số', await pg.isVisible('.tip'));
+  await pg.waitForTimeout(400);
+  ok('Nhận định nhanh + Đọc nhanh chỉ số có đánh giá + MIR', (await pg.$$eval('.ins li', (a) => a.length)) >= 3 && (await pg.$$eval('.tb.met tr', (a) => a.length)) === 9 && /MIR/.test(await pg.textContent('.kpis')) && (await pg.$$eval('.tb.met .vd', (a) => a.length)) === 8);
+  await pg.click('[data-tg="ev"]'); await pg.waitForTimeout(150);
+  ok('Top bài theo chủ đề: lọc Sự kiện', (await pg.$$eval('.top5 li', (a) => a.length)) >= 1 && /Sự kiện/.test(await pg.textContent('[data-tg="ev"].on')));
+  ok('So sánh định dạng có dòng kết luận', await pg.isVisible('.tb.fmt') && await pg.isVisible('.win2'));
+  ok('Chiến dịch có cột MIR (số cả khoảng)', /MIR/.test(await pg.textContent('.tb.rk >> nth=1')));
   await pg.screenshot({ path: OUT + '/1-sum.png', fullPage: true });
   await pg.click('.sc .dt >> nth=0'); await pg.waitForSelector('.viewer'); ok('bấm chấm trên bản đồ ⇒ mở bài', true); await pg.keyboard.press('Escape');
+  await pg.click('.tabs [data-v="prod"]'); await pg.waitForSelector('.pgrid'); await pg.click('#rbtn'); await pg.click('.rpop [data-rk="365"]'); await pg.waitForTimeout(700);
+  ok('màn Sản phẩm: 3 chuyên khoa, nhận ra JIZAI / Manipler / chỉ nhãn khoa', (await pg.$$eval('h3.sec', (a) => a.length)) >= 3 && await pg.isVisible('[data-pc="NK-TRAM-MAY"]') && await pg.isVisible('[data-pc="NG-MANIPLER"]') && await pg.isVisible('[data-pc="MK-CHI"]'));
+  await pg.click('[data-pc="NK-TRAM-MAY"]'); await pg.waitForTimeout(150);
+  ok('bấm nhóm sản phẩm ⇒ danh sách bài', (await pg.$$eval('.plist .mini', (a) => a.length)) >= 1);
+  await pg.screenshot({ path: OUT + '/13-prod.png', fullPage: true });
+  await pg.click('#rbtn'); await pg.click('.rpop [data-rk="28"]');
+  await pg.click('#reload'); await pg.waitForTimeout(600);
+  ok('nút Lấy bài mới ngay gọi máy chủ + tải lại', (global.CALLS || []).some((c) => /^spFresh/.test(c)) && /Facebook/.test(await pg.textContent('#sync')));
   await pg.click('.tabs [data-v="feed"]'); await pg.waitForSelector('.post'); await pg.waitForTimeout(300);
   ok('U-02 bảng tin', await pg.isVisible('.post'));
   await pg.screenshot({ path: OUT + '/1-feed.png' });
@@ -64,7 +78,10 @@ async function page(b, opt, logged) {
   ok('không lỗi JS (máy tính)', !errs.length, errs.join(' | '));
   // điện thoại
   const m = await page(b, { ...devices['iPhone 13'] }, true);
-  await m.pg.waitForSelector('.bests'); await m.pg.waitForTimeout(400); await m.pg.screenshot({ path: OUT + '/6a-mobile-sum.png', fullPage: true });
+  await m.pg.waitForSelector('.bests'); await m.pg.waitForTimeout(400);
+  ok('điện thoại: nút Cài app', await m.pg.isVisible('#inst'));
+  await m.pg.click('#inst'); await m.pg.waitForTimeout(200); await m.pg.screenshot({ path: OUT + '/14-mobile-install.png' });
+  ok('điện thoại: hướng dẫn cài (iPhone)', /Thêm vào MH chính/.test(await m.pg.textContent('.sheet'))); await m.pg.click('#cx'); await m.pg.screenshot({ path: OUT + '/6a-mobile-sum.png', fullPage: true });
   await m.pg.click('.bnav [data-v="feed"]'); await m.pg.waitForSelector('.post'); await m.pg.waitForTimeout(300); await m.pg.screenshot({ path: OUT + '/6-mobile-feed.png' });
   const over = await m.pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   ok('điện thoại: không tràn ngang', !over);
