@@ -56,15 +56,33 @@ const CV = [
   [DENT, 5, 'spam', [], 'thap', 'Tin quảng cáo dịch vụ chạy quảng cáo, không liên quan.', false, [['k', 'Bên em nhận chạy ads giá rẻ']]],
   [DENT, 8, 'sp', ['NK-TAY-TRANG'], 'vua', 'Khách hỏi cách dùng gel tẩy trắng ManiShine tại phòng khám; trang hướng dẫn.', false, [['k', 'Tẩy trắng ManiShine để bao lâu ạ'], ['p', 'Dạ theo hướng dẫn 15 phút mỗi lượt ạ']]]
 ];
+/* tên khách GIẢ + phân tích mở rộng v1.7 */
+const NM = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Minh Châu', 'Phạm Thu Dung', 'Hoàng Gia Huy', 'Vũ Ngọc Lan', 'Đỗ Quang Minh', 'Bùi Thanh Nga'];
+const EX = [
+  { ai: { asp: ['gia', 'tinhnang'], dt: 'giá trâm JIZAI mua 10 vỉ và độ dẻo khi qua ống tủy cong', kw: ['JIZAI', '10 vỉ', 'ống tủy cong'], kh: 'bs' }, src: { k: 'ad', d: '', c: 'Workshop JIZAI 12/2026', po: DENT + '_1000' } },
+  { ai: { asp: ['muahang'], dt: 'nơi mua composite ở Đà Nẵng', kw: ['Đà Nẵng', 'composite'], kh: 'pk' }, src: { k: 'ad', d: '', c: 'Tin nhắn tư vấn composite', po: DENT + '_1005' } },
+  { ai: { asp: ['tinhnang', 'congdung'], dt: 'khác biệt dao MSL 2.2 và 2.4, dùng cho đường rạch nào', kw: ['MSL 2.2', 'MSL 2.4'], kh: 'bs' }, src: { k: 'cmt', d: '', c: '' } },
+  { ai: { asp: ['daotao'], dt: 'còn chỗ workshop JIZAI tháng 12 không', kw: ['workshop JIZAI', 'tháng 12'], kh: 'bs' }, src: { k: 'ad', d: '', c: 'Workshop JIZAI 12/2026', po: DENT + '_1000' } },
+  { ai: { asp: ['khieunai', 'tinhnang'], dt: 'mũi khoan mòn nhanh sau 1 tháng', kw: ['mũi khoan', 'mòn nhanh'], kh: 'pk' }, src: { k: 'tu', d: '', c: '' } },
+  { ai: { asp: ['gia'], dt: 'báo giá Manipler cho đợt mua sắm quý 1', kw: ['Manipler', 'báo giá'], kh: 'pk' }, src: { k: 'trang', d: '', c: '' } },
+  { ai: { asp: [], dt: '', kw: [], kh: 'khac' }, src: { k: '', d: '', c: '' } },
+  { ai: { asp: ['cachdung', 'quycach'], dt: 'thời gian để gel ManiShine và màu sau tẩy', kw: ['ManiShine', '15 phút'], kh: 'bs' }, src: { k: 'ad2', d: '', c: 'Tin nhắn tư vấn composite', po: DENT + '_1005' } }
+];
 function msgs(q) {
   const list = CV.map((c, i) => { const b = d(c[1], 9 + i % 8), a = d(c[1] + (i % 3), 8);
     const tx = c[7].map((m, j) => [m[0], d(c[1], 8 + j), m[1]]);
     return { id: 't_' + (100 + i), pg: c[0], a, b, n: tx.length, nk: tx.filter((m) => m[0] === 'k').length, np: tx.filter((m) => m[0] === 'p').length,
       fr: tx.some((m) => m[0] === 'p') ? [6, 45, 12, 3, 130, 9, '', 20][i] : '', av: 10, un: tx[tx.length - 1][0] === 'k', cu: 'K' + (1000 + i),
       ink: tx.filter((m) => m[0] === 'k').length, inp: tx.filter((m) => m[0] === 'p').length, kt: tx.filter((m) => m[0] === 'k').map((m) => m[1]),
-      ai: { t: c[2], p: c[3], need: c[4], s: c[5], call: c[6] }, tx };
+      ai: Object.assign({ t: c[2], p: c[3], need: c[4], s: c[5], call: c[6], v2: true }, EX[i % EX.length].ai), tx, nm: NM[i % NM.length], src: EX[i % EX.length].src };
   });
-  return { ok: true, from: q.from, to: q.to, can: true, list, topics: { gia: 'Hỏi giá', mua: 'Muốn mua / đặt hàng', sp: 'Hỏi sản phẩm / cách dùng', ev: 'Sự kiện · đào tạo', npp: 'Tìm nơi mua / đại lý', kn: 'Khiếu nại · lỗi sản phẩm', hop: 'Hợp tác · tuyển dụng', spam: 'Rác · quảng cáo', khac: 'Khác' },
+  return { ok: true, v: 2, from: q.from, to: q.to, can: true, list,
+    aspects: { gia: 'Giá, khuyến mãi', congdung: 'Công dụng, chỉ định', tinhnang: 'Tính năng, công nghệ', cachdung: 'Cách dùng, kỹ thuật', quycach: 'Màu, cỡ, quy cách', muahang: 'Mua, giao hàng', daotao: 'Đào tạo, hội thảo', sosanh: 'So sánh hãng khác', khieunai: 'Lỗi, đổi trả' },
+    kh: { bs: 'Bác sĩ', pk: 'Phòng khám, bệnh viện', dl: 'Đại lý, cửa hàng', sv: 'Sinh viên', bn: 'Người bệnh', khac: 'Chưa rõ' },
+    srcs: { ad: 'Quảng cáo', ad2: 'Có thể từ quảng cáo', cmt: 'Bình luận bài đăng', trang: 'Nút nhắn tin trên trang', tu: 'Khách tự nhắn', '': 'Chưa rõ' },
+    camps: { 'Workshop JIZAI 12/2026': { sp: 1500000, n: 0 }, 'Tin nhắn tư vấn composite': { sp: 630000, n: 36 } },
+    posts: { [DENT + '_1000']: { d: d(0, 10), m: 'Workshop hands-on trâm máy JIZAI tại Hà Nội', u: 'https://www.facebook.com/', p: I('wk1') }, [DENT + '_1005']: { d: d(6, 11), m: 'Composite thẩm mỹ MANI: màu sắc tự nhiên, dễ đánh bóng.', u: 'https://www.facebook.com/', p: I('pr2') } },
+    topics: { gia: 'Hỏi giá', mua: 'Muốn mua / đặt hàng', sp: 'Hỏi sản phẩm / cách dùng', ev: 'Sự kiện · đào tạo', npp: 'Tìm nơi mua / đại lý', kn: 'Khiếu nại · lỗi sản phẩm', hop: 'Hợp tác · tuyển dụng', spam: 'Rác · quảng cáo', khac: 'Khác' },
     ai: { use: { usd: 0.12 }, cap: 5, on: true } };
 }
 function msgOpen(q) { const c = msgs({}).list.find((x) => x.id === q.id); return { ok: true, id: q.id, pg: c.pg, who: ['Khách hàng (tên giả)'], tx: c.tx, inbox: 'https://business.facebook.com/latest/inbox/all' }; }
