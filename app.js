@@ -115,7 +115,7 @@ function authFail(msg) {
   lg.err = msg || ""; if (!auth()) { lg.step = hasPw(lastMail()) ? "pw" : "email"; gate(); }
 }
 function lastMail() { try { return localStorage.getItem(LS_MAIL) || ""; } catch (_) { return ""; } }
-function chrome(on) { ["bnav", "me", "reload", "xls", "hlp"].forEach(function (id) { if ($(id)) $(id).hidden = !on; }); $("tabs").style.visibility = on ? "" : "hidden"; }
+function chrome(on) { ["bnav", "me", "reload", "calb", "xls", "hlp"].forEach(function (id) { if ($(id)) $(id).hidden = !on; }); $("tabs").style.visibility = on ? "" : "hidden"; }
 function gate() {
   chrome(false);
   var em = lg.email || lastMail(), h = '<div class="gate"><div class="gcard"><img src="icons/icon-192.png" alt=""><h1>Social Pulse</h1>';
@@ -331,7 +331,7 @@ function wirePosts() {
 /* ═════════ xem bài: ảnh / album / video + mọi số liệu ═════════ */
 var VW = { p: null, i: 0 };
 function openPost(id) {
-  var p = (D.posts || []).filter(function (x) { return x.id === id; })[0]; if (!p) return;
+  var p = (D.posts || []).filter(function (x) { return x.id === id; })[0] || calFind(id); if (!p) return;
   VW = { p: p, i: 0 }; drawViewer();
   document.body.style.overflow = "hidden";
   history.pushState({ sp: "post" }, "", "#bai=" + encodeURIComponent(id));
@@ -1037,6 +1037,7 @@ function filterBar(withSort) {
   var pages = Object.keys(D.pages || {});
   var h = '<div class="fbar"><div class="seg">' + segBtn("page", "all", "Cả 2 trang") + pages.map(function (id) { return segBtn("page", id, pageName(id).replace("MANI ", "")); }).join("") + "</div>" +
     rangeBtn();
+  if (withSort) h += '<button class="btn calgo" data-calgo>' + ic("cal", 15) + " Xem dạng lịch</button>";
   if (withSort) h += '<div class="search">' + ic("search", 15) + '<input id="q" type="search" placeholder="Tìm trong nội dung bài" value="' + esc(U.q) + '"></div>';
   h += "</div>";
   if (withSort) {
@@ -1054,6 +1055,7 @@ function wireFilters() {
     b.onclick = function () { var k = b.getAttribute("data-k"), v = b.getAttribute("data-val"); U[k] = v; saveUI(); render(); };
   });
   var rb = $("rbtn"); if (rb) rb.onclick = openRange;
+  document.querySelectorAll("#main [data-calgo]").forEach(function (b) { b.onclick = function () { openCal(); }; });
   var q = $("q"); if (q) q.oninput = function () { U.q = q.value; clearTimeout(q._t); q._t = setTimeout(function () { var y = window.scrollY; renderFeed(true); window.scrollTo(0, y); }, 250); };
   var s = $("sort"); if (s) { s.value = U.sort; s.onchange = function () { U.sort = s.value; saveUI(); render(); }; }
   [["f-pp", "pp"], ["f-fm", "fm"]].forEach(function (x) { var e = $(x[0]); if (e) e.onchange = function () { U[x[1]] = e.value; saveUI(); render(); }; });
@@ -1339,7 +1341,7 @@ function renderSum() {
   var pv = sumCol(R, 6), pvP = okP ? sumCol(RP, 6) : null, fl = sumCol(R, 3), flP = okP ? sumCol(RP, 3) : null;
   var hasPrevPosts = D.from <= rg.pf;
   var h = warnBox() + '<div class="fbar">' + rangeBtn() + '<div class="seg">' + segBtn("page", "all", "Cả 2 trang") + Object.keys(D.pages || {}).map(function (id) { return segBtn("page", id, pageName(id).replace("MANI ", "")); }).join("") + "</div>" +
-    '<span class="sm">So với kỳ trước: ' + dmy(rg.pf) + " - " + dmy(rg.pt) + "</span></div>";
+    '<button class="btn calgo" data-calgo>' + ic("cal", 15) + " Lịch bài đăng</button>" + '<span class="sm">So với kỳ trước: ' + dmy(rg.pf) + " - " + dmy(rg.pt) + "</span></div>";
   // ① các con số chính
   h += '<div class="kpis k8">' +
     kpiTile("Bài đăng", n0(P.length), P.length, hasPrevPosts ? PP.length : null, "Số bài đã đăng trong khoảng thời gian chọn.") +
@@ -1989,14 +1991,197 @@ function xlsx(only) {
   });
 }
 
+
+/* ═════════ v2.2 · LỊCH BÀI ĐĂNG: xem bài theo tháng / tuần: ảnh nhỏ từng bài, đánh dấu bài hút, top tháng, ngày hiệu quả ═════════
+   Dữ liệu: tháng nằm trong khoảng đã tải (D.posts) thì dùng luôn; tháng khác ⇒ spBoot {from,to} của tháng đó (đệm CAL.mo). So tháng trước bằng D.base (12 tháng). */
+var CAL = { on: false, v: "m", ym: "", wk: "", sel: "", mo: {}, busy: {}, err: {} };
+var WDS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+function ymOf(s) { return String(s).slice(0, 7); }
+function ymAdd(ym, n) { var d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return d.getFullYear() + "-" + p2(d.getMonth() + 1); }
+function ymLabel(ym) { return "Tháng " + (+ym.slice(5, 7)) + "/" + ym.slice(0, 4); }
+function monOf(s) { var d = pd(s), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return dayStr(d); }
+function ymEnd(ym) { return addD(dayStr(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 1)), -1); }
+/* bài của 1 khoảng ngày (lấy theo từng tháng chạm tới) */
+function calPostsRange(f, t) {
+  var out = [], ym = ymOf(f), wait = false;
+  while (ym <= ymOf(t)) { var L = calMonth(ym); if (L) out = out.concat(L); else wait = true; ym = ymAdd(ym, 1); }
+  if (wait) return null;
+  var seen = {};
+  return out.filter(function (p) { var d = String(p.d).slice(0, 10); if (seen[p.id] || d < f || d > t) return false; seen[p.id] = 1; return U.page === "all" || p.pg === U.page; });
+}
+function calMonth(ym) {
+  var f = ym + "-01", t = ymEnd(ym), today = dayStr(new Date()); if (t > today) t = today;
+  if (f > today) return [];
+  if (D && D.from <= f && D.to >= t) return (D.posts || []).filter(function (p) { return ymOf(p.d) === ym; });
+  if (CAL.mo[ym]) return CAL.mo[ym];
+  if (!CAL.busy[ym] && auth()) {
+    CAL.busy[ym] = 1; CAL.err[ym] = "";
+    api("spBoot", { from: f, to: t }).then(function (d) {
+      CAL.busy[ym] = 0;
+      if (d && d.ok) { CAL.mo[ym] = (d.posts || []).filter(function (p) { return ymOf(p.d) === ym; }); CAL.mo[ym].forEach(function (p) { p.g = grp(p); if (d.lab && d.lab[p.id] && D) { D.lab = D.lab || {}; D.lab[p.id] = d.lab[p.id]; } }); }
+      else CAL.err[ym] = (d && d.error) || "Chưa đọc được bài của tháng này.";
+      if (CAL.on) calDraw();
+    }, function (e) { CAL.busy[ym] = 0; CAL.err[ym] = e.message; if (CAL.on) calDraw(); });
+  }
+  return null;
+}
+function calFind(id) { var L = (D && D.posts || []).filter(function (x) { return x.id === id; }); if (L.length) return L[0]; for (var k in CAL.mo) { L = CAL.mo[k].filter(function (x) { return x.id === id; }); if (L.length) return L[0]; } return null; }
+/* ảnh mới cho bài cũ (link ảnh Meta hết hạn sau vài tuần) */
+function calMedia(L) {
+  var old = addD(dayStr(new Date()), -75);
+  var ids = L.filter(function (p) { return String(p.d).slice(0, 10) < old && !MDF[p.id] && p.md && (p.md.p || (p.md.im || []).length); }).map(function (p) { return p.id; }).slice(0, 50);
+  if (!ids.length || !auth()) return;
+  ids.forEach(function (id) { MDF[id] = 1; });
+  api("spMedia", { ids: ids.join(",") }).then(function (r) {
+    if (!r || !r.ok || !r.md) return; var ch = 0;
+    L.forEach(function (p) { var m = r.md[p.id]; if (m) { p.md = { p: m.p || "", t: m.t || (p.md && p.md.t) || "", v: m.v || "", im: m.im || [] }; ch++; } });
+    if (ch && CAL.on) calDraw();
+  }, function () {});
+}
+function thumb(p) { return p.md && (p.md.p || (p.md.im || [])[0]) || ""; }
+/* đánh dấu nổi bật trong khoảng đang xem: top 3 người xem, hấp dẫn nhất, bài hút (thuộc 1/4 bài nhiều người xem nhất của trang 12 tháng) */
+function calMarks(L) {
+  var M = {}, by = L.slice().sort(function (a, b) { return reach(b) - reach(a); }), mR = median(L.map(reach));
+  by.slice(0, 3).forEach(function (p, i) { if (reach(p) > 0) (M[p.id] = M[p.id] || {}).rk = i + 1; });
+  var br = L.filter(function (p) { return reach(p) >= mR && reach(p) > 0; }).sort(function (a, b) { return rate(b) - rate(a); })[0];
+  if (br && L.length >= 3) (M[br.id] = M[br.id] || {}).er = 1;
+  var bd = postBand();
+  L.forEach(function (p) { var o = M[p.id] = M[p.id] || {}; if (bd && reach(p) >= bd.p75) o.hot = 1; o.x = bd && bd.p50 ? reach(p) / bd.p50 : 0; });
+  return M;
+}
+function calNotes(p, M) {
+  var o = M[p.id] || {}, N = [];
+  if (o.rk === 1) N.push(["gold", "Nhiều người xem nhất " + (CAL.v === "m" ? "tháng" : "tuần")]); else if (o.rk) N.push(["gold", "Top " + o.rk + " người xem " + (CAL.v === "m" ? "tháng" : "tuần")]);
+  if (o.er) N.push(["er", "Tỷ lệ tương tác cao nhất (" + pct(eng(p), reach(p)) + ")"]);
+  if (o.hot) N.push(["hot", "Bài hút: gấp " + o.x.toFixed(1).replace(".", ",") + " lần bài điển hình của trang"]);
+  else if (o.x && o.x < 0.5) N.push(["lo", "Ít người xem hơn bài điển hình của trang"]);
+  if (p.ad) N.push(["ad", "Có chạy quảng cáo: " + money(p.ad.sp) + (p.ad.re ? " · " + nk(p.ad.re) + " người tiếp cận" : "")]);
+  return N;
+}
+var STAR_S = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.6l2.55 5.3 5.85.85-4.25 4.1 1 5.8L10 14.9l-5.15 2.75 1-5.8L1.6 7.75l5.85-.85z"/></svg>';
+function calTile(p, M, big) {
+  var o = M[p.id] || {}, im = thumb(p);
+  return '<button class="ctile ' + grp(p) + (big ? " big" : "") + '" data-cp="' + esc(p.id) + '" title="' + esc(String(p.m || "").replace(/\s+/g, " ").slice(0, 90) + " · " + nk(reach(p)) + " người xem") + '">' +
+    (im ? '<img loading="lazy" src="' + esc(im) + '" alt="">' : '<span class="ctx">' + esc(String(p.m || "Bài chữ").slice(0, 60)) + "</span>") +
+    (o.rk ? '<b class="crk r' + o.rk + '">' + o.rk + "</b>" : "") + (o.hot ? '<i class="chot" title="Bài hút">' + STAR_S + "</i>" : "") +
+    (fmt(p) === "video" ? '<i class="cvid">' + ic("play", 10) + "</i>" : "") + (p.ad ? '<i class="cad">QC</i>' : "") + "</button>";
+}
+function openCal(ym) {
+  CAL.on = true; CAL.ym = ym || CAL.ym || ymOf(dayStr(new Date())); CAL.wk = CAL.wk || monOf(dayStr(new Date()));
+  if (!$("calv")) { var e = document.createElement("div"); e.id = "calv"; e.className = "calv"; document.body.appendChild(e); }
+  $("calv").hidden = false; document.body.classList.add("cal-on");
+  if (!(history.state && history.state.sp === "cal")) history.pushState({ sp: "cal" }, "", "#lich");
+  calDraw(); $("calv").scrollTop = 0;
+}
+function closeCal(fromPop) {
+  if (!CAL.on) return; CAL.on = false; $("calv").hidden = true; $("calv").innerHTML = ""; document.body.classList.remove("cal-on");
+  if (!fromPop && history.state && history.state.sp === "cal") history.back();
+  var y = window.scrollY; render(); window.scrollTo(0, y);
+}
+window.addEventListener("popstate", function () { if (CAL.on && $("shade").hidden && !(history.state && history.state.sp === "cal")) closeCal(true); });
+document.addEventListener("keydown", function (e) { if (!CAL.on || !$("shade").hidden) return; if (e.key === "Escape") closeCal(); if (e.key === "ArrowRight") calStep(1); if (e.key === "ArrowLeft") calStep(-1); }, true);   // chạy trước phím Esc của khung xem bài
+function calStep(n) { if (CAL.v === "m") { CAL.ym = ymAdd(CAL.ym, n); CAL.sel = ""; } else { CAL.wk = addD(CAL.wk, 7 * n); CAL.sel = ""; } calDraw(); }
+function calRange() { if (CAL.v === "m") { var f = CAL.ym + "-01"; return { f: f, t: ymEnd(CAL.ym), pf: ymAdd(CAL.ym, -1) + "-01", pt: addD(f, -1), lb: ymLabel(CAL.ym) }; }
+  return { f: CAL.wk, t: addD(CAL.wk, 6), pf: addD(CAL.wk, -7), pt: addD(CAL.wk, -1), lb: "Tuần " + ddmm(CAL.wk) + " - " + dmy(addD(CAL.wk, 6)) }; }
+function calStat(f, t) {   // số bài + người xem của khoảng theo bảng 12 tháng (để so kỳ trước)
+  var B = baseFor(function (b) { var d = String(b.d).slice(0, 10); return d >= f && d <= t; }); return { n: B.length, r: B.reduce(function (s, b) { return s + b.v; }, 0) }; }
+function calDraw() {
+  var R = calRange(), today = dayStr(new Date()), L = calPostsRange(R.f, R.t), mob = isMob();
+  var pages = Object.keys((D && D.pages) || {});
+  var h = '<div class="calw"><div class="chead"><div class="ct1"><span class="cic">' + ic("cal", 20) + '</span><div><h2>Lịch bài đăng</h2><span class="sm">Ảnh từng bài theo ngày, đánh dấu bài hút và bài nổi bật</span></div>' +
+    '<button class="ibtn cx" id="cal-x" aria-label="Đóng">' + ic("close", 18) + "</button></div>" +
+    '<div class="ct2"><div class="cnav"><button class="ibtn" id="cal-p" aria-label="Trước">' + ic("left", 18) + '</button><b class="clb">' + esc(R.lb) + '</b><button class="ibtn" id="cal-n" aria-label="Sau">' + ic("right", 18) + "</button>" +
+    '<button class="btn sm2" id="cal-t">' + (CAL.v === "m" ? "Tháng này" : "Tuần này") + "</button></div>" +
+    '<div class="seg"><button data-cv2="m" class="' + (CAL.v === "m" ? "on" : "") + '">Tháng</button><button data-cv2="w" class="' + (CAL.v === "w" ? "on" : "") + '">Tuần</button></div>' +
+    '<div class="seg">' + '<button data-cpg="all" class="' + (U.page === "all" ? "on" : "") + '">Cả 2 trang</button>' + pages.map(function (id) { return '<button data-cpg="' + id + '" class="' + (U.page === id ? "on" : "") + '">' + esc(pageName(id).replace("MANI ", "")) + "</button>"; }).join("") + "</div></div></div>";
+  if (!L) {
+    var ek = Object.keys(CAL.err).filter(function (k) { return CAL.err[k]; })[0];
+    h += ek ? '<div class="card pad">' + esc(CAL.err[ek]) + '<br><br><button class="btn" id="cal-re">Thử lại</button></div>' : '<div class="cgrid skelg">' + new Array(14).join('<div class="skel"></div>') + "</div>";
+    $("calv").innerHTML = h + "</div>"; calWire(); var re = $("cal-re"); if (re) re.onclick = function () { CAL.err = {}; calDraw(); }; return;
+  }
+  calMedia(L);
+  var M = calMarks(L), byD = {};
+  L.forEach(function (p) { var d = String(p.d).slice(0, 10); (byD[d] = byD[d] || []).push(p); });
+  Object.keys(byD).forEach(function (d) { byD[d].sort(function (a, b) { return reach(b) - reach(a); }); });
+  var dR = {}; Object.keys(byD).forEach(function (d) { dR[d] = byD[d].reduce(function (s, p) { return s + reach(p); }, 0); });
+  var mx = Math.max.apply(null, Object.keys(dR).map(function (d) { return dR[d]; }).concat([1]));
+  var bestDay = Object.keys(dR).sort(function (a, b) { return dR[b] - dR[a]; })[0];
+  // tóm tắt
+  var tot = L.reduce(function (s, p) { return s + reach(p); }, 0), en = L.reduce(function (s, p) { return s + eng(p); }, 0), hot = L.filter(function (p) { return M[p.id].hot; }).length;
+  var prvT = R.pt; if (today >= R.f && today <= R.t) { prvT = addD(R.pf, Math.round((pd(today) - pd(R.f)) / 864e5)); if (prvT > R.pt) prvT = R.pt; }   // kỳ đang chạy: so cùng số ngày đầu kỳ trước
+  var cur = calStat(R.f, R.t), prv = calStat(R.pf, prvT), top1 = L.slice().sort(function (a, b) { return reach(b) - reach(a); })[0];
+  var cmp = function (a, b) { if (!b) return ""; var x = Math.round((a - b) * 100 / b); return '<em class="' + (Math.abs(x) < 3 ? "mut" : x > 0 ? "up" : "down") + '">' + (Math.abs(x) < 3 ? "Tương đương" : (x > 0 ? "+" : "") + x + "%") + " so với " + (prvT < R.pt ? "cùng kỳ " : "") + (CAL.v === "m" ? "tháng" : "tuần") + " trước</em>"; };
+  h += '<div class="csum"><div class="cs"><span>Bài đăng</span><b>' + L.length + "</b>" + cmp(L.length, prv.n) + '</div><div class="cs"><span>Người xem các bài</span><b>' + nk(tot) + "</b>" + cmp(tot, prv.r) + "</div>" +
+    '<div class="cs"><span>Bài hút</span><b>' + hot + '<i class="chot in">' + STAR_S + '</i></b><em class="mut">' + (L.length ? "thuộc nhóm 1/4 bài nhiều người xem nhất của trang" : "") + "</em></div>" +
+    '<div class="cs"><span>Tỷ lệ tương tác</span><b>' + pct(en, tot) + '</b><em class="mut">' + nk(en) + " lượt tương tác</em></div>" +
+    (top1 ? '<button class="cs ctop" data-cp="' + esc(top1.id) + '">' + (thumb(top1) ? '<img src="' + esc(thumb(top1)) + '" alt="">' : "") + "<div><span>Bài nổi bật nhất</span><b>" + nk(reach(top1)) + ' người xem</b><em class="mut">' + esc(ddmm(top1.d) + " · " + String(top1.m || "").replace(/\s+/g, " ").slice(0, 46)) + "</em></div></button>" : "") + "</div>";
+  h += '<div class="cleg"><span><b class="crk r1">1</b>Top người xem</span><span><i class="chot in">' + STAR_S + "</i>Bài hút</span><span><i class=\"cad in\">QC</i>Có quảng cáo</span>" +
+    ["sp", "ev", "kh"].map(function (g) { return '<span><i class="gdot" style="background:' + GC[g] + '"></i>' + GN[g] + "</span>"; }).join("") + (bestDay ? '<span class="cbd">Ngày hiệu quả nhất: <b>' + esc(WD[pd(bestDay).getDay()] + " " + ddmm(bestDay)) + "</b> · " + nk(dR[bestDay]) + " người xem</span>" : "") + "</div>";
+  if (!CAL.sel || CAL.sel < R.f || CAL.sel > R.t) CAL.sel = byD[today] && today >= R.f && today <= R.t ? today : bestDay || (today >= R.f && today <= R.t ? today : R.f);
+  var body = "";
+  if (CAL.v === "m") {
+    var g0 = monOf(R.f), g1 = addD(monOf(R.t), 6), cells = "";
+    for (var d = g0; d <= g1; d = addD(d, 1)) {
+      var ps = byD[d] || [], inM = d >= R.f && d <= R.t, heat = dR[d] ? (0.04 + 0.12 * dR[d] / mx).toFixed(3) : 0;
+      var tiles = !ps.length ? "" : mob ? calTile(ps[0], M) + (ps.length > 1 ? '<b class="cmore">+' + (ps.length - 1) + "</b>" : "")
+        : '<div class="cmos n' + Math.min(ps.length, 4) + '">' + ps.slice(0, ps.length > 4 ? 3 : 4).map(function (p) { return calTile(p, M); }).join("") + (ps.length > 4 ? '<b class="cmore2">+' + (ps.length - 3) + "</b>" : "") + "</div>";
+      cells += '<div class="cday' + (inM ? "" : " out") + (d === today ? " today" : "") + (d === CAL.sel ? " sel" : "") + (d === bestDay ? " best" : "") + (ps.length ? " has" : "") + '" data-cd="' + d + '"' + (heat ? ' style="--h:' + heat + '"' : "") + ">" +
+        '<div class="cdh"><span class="cdn">' + (+d.slice(8)) + "</span>" + (ps.length && !mob ? '<span class="cdr">' + nk(dR[d]) + "</span>" : "") + "</div>" + tiles + "</div>";
+    }
+    body = '<div class="cgrid"><div class="cwh">' + WDS.map(function (w) { return "<span>" + w + "</span>"; }).join("") + "</div>" + cells + "</div>";
+  } else {
+    var cols = "";
+    for (var i = 0; i < 7; i++) { var dd = addD(CAL.wk, i), pw = byD[dd] || [];
+      cols += '<div class="cwk' + (dd === today ? " today" : "") + (dd === CAL.sel ? " sel" : "") + '" data-cd="' + dd + '"><div class="cwkh"><b>' + WD[pd(dd).getDay()] + "</b><span>" + ddmm(dd) + "</span>" + (pw.length ? '<em>' + pw.length + " bài · " + nk(dR[dd]) + " người xem</em>" : '<em class="mut">Không có bài</em>') + "</div>" +
+        pw.map(function (p) { return calCard(p, M, true); }).join("") + "</div>"; }
+    body = '<div class="cweek">' + cols + "</div>";
+  }
+  // bảng chi tiết ngày đang chọn
+  var sp = byD[CAL.sel] || [];
+  var side = '<aside class="cside" id="cside"><div class="csh"><b>' + esc(WD[pd(CAL.sel).getDay()] + ", " + dmy(CAL.sel)) + "</b>" + (sp.length ? "<span>" + sp.length + " bài · " + nk(dR[CAL.sel]) + " người xem" + (CAL.sel === bestDay ? " · ngày hiệu quả nhất" : "") + "</span>" : '<span class="mut">Không có bài đăng</span>') + "</div>" +
+    (sp.length ? sp.map(function (p) { return calCard(p, M); }).join("") : '<div class="empty">Chọn một ngày có ảnh bài đăng để xem chi tiết.</div>') + "</aside>";
+  h += CAL.v === "m" ? '<div class="cmain">' + body + side + "</div>" : body;
+  $("calv").innerHTML = h + "</div>"; calWire();
+}
+function calCard(p, M, compact) {
+  var im = thumb(p), N = calNotes(p, M), L = labOf(p), vd = postVerdict(p);
+  return '<article class="ccard' + (compact ? " cpt" : "") + '"><button class="ccimg" data-cp="' + esc(p.id) + '">' + (im ? '<img loading="lazy" src="' + esc(im) + '" alt="">' : '<span class="ctx">' + esc(String(p.m || "").slice(0, 120)) + "</span>") +
+    ((M[p.id] || {}).rk ? '<b class="crk r' + M[p.id].rk + '">' + M[p.id].rk + "</b>" : "") + ((M[p.id] || {}).hot ? '<i class="chot">' + STAR_S + "</i>" : "") + (fmt(p) === "video" ? '<i class="cvid">' + ic("play", 12) + "</i>" : "") + "</button>" +
+    '<div class="ccb"><div class="ccm"><span class="pg ' + pageCls(p.pg) + '">' + esc(pageName(p.pg).replace("MANI ", "")) + "</span><span>" + esc(String(p.d).slice(11, 16)) + '</span><span class="tg ' + grp(p) + '">' + esc(GN[grp(p)]) + "</span>" + (vd.k !== "na" ? '<span class="vd ' + vd.k + '">' + vd.t + "</span>" : "") + "</div>" +
+    '<p class="cct">' + esc(String(p.m || "(Bài không có chữ)").replace(/\s+/g, " ").slice(0, compact ? 110 : 220)) + "</p>" +
+    (N.length ? '<ul class="cnote">' + N.slice(0, compact ? 2 : 4).map(function (n) { return '<li class="' + n[0] + '">' + esc(n[1]) + "</li>"; }).join("") + "</ul>" : "") +
+    (!compact && L && L[3] ? '<p class="clab">' + esc(L[3]) + "</p>" : "") +
+    '<div class="ccs"><span>' + ic("eye", 13) + "<b>" + nk(reach(p)) + "</b></span><span>" + ic("heart", 13) + "<b>" + nk(p.re) + "</b></span><span>" + ic("cmt", 13) + "<b>" + nk(p.co) + "</b></span><span>" + ic("share", 13) + "<b>" + nk(p.sh) + "</b></span></div>" +
+    (compact ? "" : '<div class="cca"><button class="lk" data-cp="' + esc(p.id) + '">Xem chi tiết</button>' + (p.u ? '<a class="lk" href="' + esc(p.u) + '" target="_blank" rel="noopener">Mở trên Facebook</a>' : "") + "</div>") + "</div></article>";
+}
+function calWire() {
+  var W = $("calv");
+  $("cal-x").onclick = function () { closeCal(); };
+  $("cal-p").onclick = function () { calStep(-1); }; $("cal-n").onclick = function () { calStep(1); };
+  $("cal-t").onclick = function () { CAL.ym = ymOf(dayStr(new Date())); CAL.wk = monOf(dayStr(new Date())); CAL.sel = ""; calDraw(); };
+  W.querySelectorAll("[data-cv2]").forEach(function (b) { b.onclick = function () { var v = b.getAttribute("data-cv2"); if (v === CAL.v) return;
+    if (v === "w") CAL.wk = monOf(CAL.sel && CAL.sel.slice(0, 7) === CAL.ym ? CAL.sel : CAL.ym === ymOf(dayStr(new Date())) ? dayStr(new Date()) : CAL.ym + "-01"); else CAL.ym = ymOf(addD(CAL.wk, 3));
+    CAL.v = v; calDraw(); }; });
+  W.querySelectorAll("[data-cpg]").forEach(function (b) { b.onclick = function () { U.page = b.getAttribute("data-cpg"); saveUI(); postBand.k = ""; calDraw(); }; });
+  W.querySelectorAll("[data-cp]").forEach(function (b) { b.onclick = function (e) { if (isMob() && b.closest(".cday")) return; e.stopPropagation(); openPost(b.getAttribute("data-cp")); }; });   // điện thoại: chạm ô ngày ⇒ danh sách bài của ngày
+  W.querySelectorAll(".cday[data-cd]").forEach(function (c) { c.onclick = function () { CAL.sel = c.getAttribute("data-cd");
+    if (!c.classList.contains("has")) return calDraw();
+    if (isMob()) { calDraw(); var s = $("cside"); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else { var t = $("calv").scrollTop; calDraw(); $("calv").scrollTop = t; } }; });
+  // vuốt ngang trên điện thoại ⇒ tháng / tuần trước, sau
+  var g = W.querySelector(".cgrid,.cweek"), x0 = null;
+  if (g) { g.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    g.addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) calStep(dx < 0 ? 1 : -1); }, { passive: true }); }
+}
+
 /* mở đúng chỗ: m = cuộc trò chuyện · c = khách · p = bài · v = màn hình (link từ chuông thông báo Report Hub / CRM và email) */
 function go(k, v) {
-  if (k === "v") { if (v === "msg") U.mseg = "an"; setView(v); return; }
+  if (k === "v") { if (v === "cal") return openCal(); if (v === "msg") U.mseg = "an"; setView(v); return; }
   if (k === "p") { var t0 = Date.now(); (function w() { if (D && (D.posts || []).some(function (x) { return x.id === v; })) return openPost(v); if (Date.now() - t0 < 15000) setTimeout(w, 400); else toast("Bài không nằm trong khoảng thời gian đang xem."); })(); return; }
   if (k === "m" || k === "c") { if (!(U.view === "msg" && U.mseg === "cu")) setView("cust"); var t1 = Date.now();
     (function w() { var L = (CU.d && CU.d.list) || [], c = L.filter(function (x) { return k === "c" ? x.cu === v : x.ids.indexOf(v) >= 0; })[0]; if (c) return openCust(c.cu); if (Date.now() - t1 < 20000) setTimeout(w, 400); else toast("Không tìm thấy khách này."); })(); }
 }
-function hashGo() { var m = /^#(m|p|v|c)=([\w.-]+)$/.exec(location.hash || ""); if (!m) return; try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {} setTimeout(function () { go(m[1], m[2]); }, 300); }
+function hashGo() { if (location.hash === "#lich") { try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {} setTimeout(openCal, 300); return; } var m = /^#(m|p|v|c)=([\w.-]+)$/.exec(location.hash || ""); if (!m) return; try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {} setTimeout(function () { go(m[1], m[2]); }, 300); }
 
 function start() {
   var a = auth();
@@ -2017,9 +2202,10 @@ document.querySelectorAll("[data-v]").forEach(function (b) { b.onclick = functio
 document.querySelectorAll("#bnav [data-ic]").forEach(function (i) { i.outerHTML = ic(i.getAttribute("data-ic"), 20); });
 $("reload").innerHTML = ic("ref", 18); $("reload").onclick = freshNow; $("reload").title = "Lấy bài mới từ Facebook ngay";
 $("inst").innerHTML = ic("dl", 16) + "<span>Cài app</span>"; $("inst").onclick = install;
+$("calb").innerHTML = ic("cal", 16) + "<span>Lịch bài đăng</span>"; $("calb").onclick = function () { openCal(); };
 $("xls").innerHTML = ic("xls", 16) + "<span>Tải Excel</span>"; $("xls").onclick = function () { xlsx(); };
 $("hlp").innerHTML = ic("info", 18); $("hlp").onclick = function () { openHelp(); };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
-window.SP = { state: U, data: function () { return D; }, open: openPost, prodOf: prodOf, live: liveCheck, ask: askGo, go: go, interest: interest, cust: function () { return CU.d; }, xlsx: xlsx };
+window.SP = { cal: openCal, state: U, data: function () { return D; }, open: openPost, prodOf: prodOf, live: liveCheck, ask: askGo, go: go, interest: interest, cust: function () { return CU.d; }, xlsx: xlsx };
 start();
 })();

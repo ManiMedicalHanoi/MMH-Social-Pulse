@@ -1,8 +1,8 @@
 // MMH Social Pulse — service worker: mở được khi mạng yếu (giao diện lưu sẵn, luôn thử mạng trước).
 // Không đụng Apps Script / Facebook / ảnh Meta. Đổi quy tắc ⇒ tăng V. Gỡ khẩn cấp: thay cả file bằng
 // self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.registration.unregister()));
-const V = 'sp-v21';
-const SHELL = ['./', './app.css?v=2.1', './app.js?v=2.1', './manifest.webmanifest', './icons/icon-192.png'];
+const V = 'sp-v22';
+const SHELL = ['./', './app.css?v=2.2', './app.js?v=2.2', './manifest.webmanifest', './icons/icon-192.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('sp-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

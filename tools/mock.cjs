@@ -32,6 +32,15 @@ function boot(q) {
   for (let k = 0; k < 40; k++) { const off = 95 + k * 9, g = ['sp', 'ev', 'sp', 'ev', 'kh'][k % 5];
     posts.push({ id: (k % 2 ? OPH : DENT) + '_' + (2000 + k), pg: k % 2 ? OPH : DENT, d: d(off, 9 + k % 8), t: ['photo', 'video', 'album', 'photo', 'text'][k % 5], m: extra[k % 8] + ' (bài cũ ' + (k + 1) + ')', u: 'https://www.facebook.com/',
       v: 900 + (k * 137) % 2400, im: 1300 + (k * 173) % 3000, re: 30 + (k * 7) % 120, co: k % 9, sh: k % 6, cl: 20 + k, vv: 0, cs: null, g, md: { p: k % 5 === 4 ? '' : I(['pr1', 'pr2', 'ev1', 'oph1', 'kh1'][k % 5]), t: ['photo', 'video', 'album', 'photo', 'text'][k % 5], v: '', im: [] }, ad: k % 7 ? null : { sp: 400000, re: 1500, im: 2100, cl: 30, n: 30, c: 'Chiến dịch cũ ' + k } }); }
+  // v2.2: thêm bài 16 đến 80 ngày trước để lịch bài đăng có đủ ảnh (dữ liệu GIẢ)
+  const mid = ['Ca lâm sàng: sửa soạn ống tuỷ cong với JIZAI', 'Hỏi đáp: chọn cỡ dao rạch giác mạc', 'Mẹo đánh bóng composite', 'Lịch hội thảo tháng sau', 'Cảm nhận bác sĩ về chỉ khâu 10-0', 'Kìm đính da Manipler trong phòng mổ', 'Ưu đãi mũi khoan DIA-BURS', 'Video thao tác trâm tay'];
+  const IM = ['al1', 'pr1', 'oph1', 'ev1', 'al3', 'oph2', 'pr2', 'wk1', 'al5', 'kh1', 'al2', 'wk2', 'al4'];
+  for (let k = 0; k < 34; k++) { const off = 16 + Math.round(k * 1.9), g = ['sp', 'sp', 'ev', 'kh', 'sp', 'ev'][k % 6], t = ['photo', 'album', 'video', 'photo', 'text', 'photo'][k % 6];
+    posts.push({ id: (k % 3 ? DENT : OPH) + '_' + (3000 + k), pg: k % 3 ? DENT : OPH, d: d(off, 8 + (k * 5) % 12), t, m: mid[k % 8] + ' · số ' + (k + 1), u: 'https://www.facebook.com/',
+      v: 700 + (k * 389) % 4200, im: 1000 + (k * 431) % 5200, re: 20 + (k * 11) % 190, co: k % 11, sh: k % 7, cl: 15 + k * 2, vv: t === 'video' ? 900 : 0, cs: null, g,
+      md: { p: t === 'text' ? '' : I(IM[k % IM.length]), t, v: t === 'video' ? 'V' + k : '', im: t === 'album' ? [I(IM[k % 13]), I(IM[(k + 1) % 13])] : [] }, ad: k % 7 === 3 ? { sp: 450000, re: 1500, im: 2100, cl: 30, n: 30, c: 'Ưu đãi quý' } : null });
+    if (k % 5 === 1) posts.push({ id: DENT + '_' + (3500 + k), pg: DENT, d: d(off, 19), t: 'photo', m: 'Bài thứ hai trong ngày · ' + mid[(k + 3) % 8], u: 'https://www.facebook.com/', v: 500 + k * 40, im: 800, re: 30, co: 2, sh: 1, cl: 10, vv: 0, cs: null, g: 'sp',
+      md: { p: I(IM[(k + 5) % 13]), t: 'photo', v: '', im: [] }, ad: null }); }
   const base = posts.map((p) => [p.id, p.pg, p.d, p.md.t, p.v, p.re, p.co, p.sh, p.cl, p.vv, p.g, p.ad ? p.ad.sp : '', p.ad ? p.ad.re : '', p.ad ? p.ad.n : '', p.m.slice(0, 400)]);
   const ps = posts.filter((p) => (!q.from || p.d.slice(0, 10) >= q.from) && (!q.to || p.d.slice(0, 10) <= q.to));
   [['25-34 · female', 52000], ['25-34 · male', 41000], ['35-44 · female', 30000], ['35-44 · male', 26000], ['18-24 · female', 12000], ['45-54 · male', 8000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tuổi · Giới', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
