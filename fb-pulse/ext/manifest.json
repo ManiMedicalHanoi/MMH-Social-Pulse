@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "MMH FB Pulse",
+  "short_name": "FB Pulse",
+  "version": "0.1.0",
+  "description": "Đọc bài đăng công khai của trang Facebook bệnh viện / chuỗi / hội nhãn khoa – nha khoa (bằng Facebook đã đăng nhập của bạn, nhịp chậm như người dùng) và ghi vào Google Sheet MMH FB Pulse.",
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "MMH FB Pulse" },
+  "background": { "service_worker": "bg.js" },
+  "permissions": ["alarms", "storage", "scripting", "tabs"],
+  "host_permissions": [
+    "https://www.facebook.com/*",
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*",
+    "https://manimedicalhanoi.github.io/*"
+  ],
+  "content_scripts": [
+    { "matches": ["https://manimedicalhanoi.github.io/*"], "js": ["app.js"], "run_at": "document_idle" }
+  ]
+}
