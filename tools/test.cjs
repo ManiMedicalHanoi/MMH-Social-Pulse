@@ -5,7 +5,7 @@ const fs = require('fs');
 const OUT = process.argv[2] || '/tmp/sp-shots';
 fs.mkdirSync(OUT, { recursive: true });
 let fail = 0; const ok = (n, c, i) => { console.log((c ? '✅ ' : '❌ ') + n + (c ? '' : ' — ' + (i || ''))); if (!c) fail++; };
-const AUTH = { pw: '' };
+const AUTH = { pw: '' }, AI = { on: false, can: true, use: { usd: 0.4, m: '2026-12' }, cap: 5 };
 function api(qq) {
   const a = qq.action;
   if (a === 'rhAuthStart') return { ok: true };
@@ -13,7 +13,9 @@ function api(qq) {
   if (a === 'rhAuthPwSet') { AUTH.pw = qq.pw; return { ok: true, hasPw: true }; }
   if (a === 'rhAuthPw') return AUTH.pw && qq.pw === AUTH.pw ? { ok: true, token: 'tk2', exp: Date.now() + 30 * 864e5, user: { pic: 'Giang' } } : AUTH.pw ? { ok: false, error: 'Mật khẩu chưa đúng.' } : { ok: false, code: 'NOPW', error: 'Chưa đặt mật khẩu' };
   if (a === 'rhAuthRenew') { global.RENEWED = (global.RENEWED || 0) + 1; return { ok: true, token: 'tk3', exp: Date.now() + 30 * 864e5, user: { pic: 'Giang' } }; }
-  if (a === 'spBoot') return mock.boot(qq);
+  if (a === 'spBoot') return Object.assign(mock.boot(qq), { ai: AI });
+  if (a === 'spAiSet') { AI.on = qq.on === '1'; AI.by = 'Giang'; AI.at = '2026-12-08 10:00'; return { ok: true, ai: AI }; }
+  if (a === 'spDigest' && !AI.on) { global.DG_OFF = (global.DG_OFF || 0) + 1; return { ok: false, code: 'AI_OFF', error: 'tắt' }; }
   if (a === 'spMedia') return mock.media(qq.ids);
   if (a === 'spAdSum') return mock.adSum(qq);
   if (a === 'spDigest') return mock.digest(qq);
@@ -25,7 +27,7 @@ function api(qq) {
   if (a === 'spCustGet') return mock.custGet(qq);
   if (a === 'spCareAdd') return mock.careAdd(qq);
   if (a === 'spCareDel') return mock.careDel(qq);
-  if (a === 'spGen') return { ok: true, gen: mock.GEN.v, al: mock.AL };
+  if (a === 'spGen') return { ok: true, gen: mock.GEN.v, al: mock.AL, ai: AI };
   if (a === 'spFresh') { mock.GEN.v = 'g2'; return { ok: true, summary: { rows: { POSTS: 3 } }, gen: 'g2' }; }
   return { ok: false, error: 'x' };
 }
@@ -73,13 +75,19 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   /* ── máy tính ── */
   ({ pg, errs } = await page(b, { viewport: { width: 1440, height: 1000 } }, true));
   await pg.waitForSelector('.kpis.k8 .kpi'); await pg.waitForTimeout(800);
-  ok('5 mục: Tổng quan · Bảng tin · Hiệu quả · Quảng cáo · Khách hàng (Sản phẩm nằm trong Hiệu quả)', (await pg.$$eval('.tabs [data-v]', (a) => a.map((x) => x.textContent).join('|'))) === 'Tổng quan|Bảng tin|Hiệu quả|Quảng cáo|Khách hàng');
+  ok('5 mục: Tổng quan · Bảng tin · Phân tích · Quảng cáo · Khách hàng (Sản phẩm nằm trong Phân tích)', (await pg.$$eval('.tabs [data-v]', (a) => a.map((x) => x.textContent).join('|'))) === 'Tổng quan|Bảng tin|Phân tích|Quảng cáo|Khách hàng');
   ok('v2.3: thẻ số liệu có mũi tên tăng / giảm + biểu đồ nhỏ', (await pg.$$eval('.kpis.k8 .kpi .dp', (a) => a.length)) >= 5 && (await pg.$$eval('.kpis.k8 .kpi .spk', (a) => a.length)) >= 5);
-  ok('Tổng quan (bản đầy đủ): 10 con số, Hiệu quả cao nhất, chi tiết, bản đồ bài, xếp hạng', (await pg.$$eval('.kpis.k8 .kpi', (a) => a.length)) === 10 && (await pg.$$eval('.bests .best', (a) => a.length)) >= 3 && await pg.isVisible('[data-fold="sum-detail"]') && (await pg.$$eval('svg.sc .dt', (a) => a.length)) >= 5 && (await pg.$$eval('table.rk tr', (a) => a.length)) >= 5);
+  ok('Tổng quan (bản đầy đủ): 11 con số (thêm lượt xem tự nhiên), Hiệu quả cao nhất, chi tiết, bản đồ bài, xếp hạng', (await pg.$$eval('.kpis.k8 .kpi', (a) => a.length)) === 11 && (await pg.$$eval('.bests .best', (a) => a.length)) >= 3 && await pg.isVisible('[data-fold="sum-detail"]') && (await pg.$$eval('svg.sc .dt', (a) => a.length)) >= 5 && (await pg.$$eval('table.rk tr', (a) => a.length)) >= 5);
   await pg.waitForSelector('.culist .crow', { timeout: 8000 });
   ok('Tổng quan: khách hàng cần chăm sóc, chấm sao', (await pg.$$eval('.culist .crow', (a) => a.length)) >= 1 && (await pg.$$eval('.culist .crow .stars', (a) => a.length)) >= 1);
-  await pg.waitForSelector('.dgp .pt', { timeout: 15000 });
-  ok('Tổng quan: bản tin phân tích (Claude)', await pg.isVisible('.dgh'));
+  ok('AI TẮT (mặc định): không tự gọi Claude, có nhận định nhanh theo quy tắc, không có ô Hỏi Claude', !global.CALLS.some((x) => /^spDigest|^spAsk/.test(x)) && /Nhận định nhanh/.test(await pg.textContent('.dg')) && !(await pg.$('#ask')) && /AI tắt/.test(await pg.textContent('#aib')));
+  ok('số liệu: người xem trang = trung bình / ngày (không cộng các ngày)', /Người xem trang \/ ngày/.test(await pg.textContent('.kpis.k8')));
+  await pg.screenshot({ path: OUT + '/1a-sum-ai-off.png' });
+  await pg.click('#aib'); await pg.waitForSelector('#ai-t'); await pg.screenshot({ path: OUT + '/1b-ai-sheet.png' }); await pg.click('#ai-t'); await pg.waitForTimeout(400); await pg.click('#cx2'); await pg.waitForTimeout(400);
+  ok('bật AI ⇒ nút "Claude viết bản tin" (chỉ chạy khi bấm), có ô Hỏi Claude', AI.on && await pg.isVisible('#dg-go') && !global.CALLS.some((x) => /^spDigest/.test(x)) && !!(await pg.$('#ask')));
+  await pg.click('#dg-go'); await pg.waitForSelector('.dgp .pt', { timeout: 15000 });
+  ok('Tổng quan: bấm ⇒ bản tin phân tích (Claude)', await pg.isVisible('.dgh'));
+  await pg.click('#aib'); await pg.click('#ai-t'); await pg.waitForTimeout(300); await pg.click('#cx2'); await pg.waitForTimeout(300);
   ok('không còn chữ "trung vị" trên màn hình', await noTv(pg));
   await pg.screenshot({ path: OUT + '/1-sum.png', fullPage: true });
   await pg.click('#hlp'); await pg.waitForSelector('.help2');
@@ -98,25 +106,34 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   await pg.click('[data-fsort="reach"]'); await pg.waitForTimeout(150);
   ok('Bảng tin: đổi thứ tự ⇒ có dòng nhắc bài mới có thể nằm dưới', await pg.isVisible('.fnote'));
   await pg.click('.fnote [data-fsort="new"]'); await pg.waitForTimeout(150);
-  await pg.selectOption('#f-pp', 'NK-TRAM-MAY'); await pg.waitForTimeout(500);
+  ok('thanh lọc nổi: thời gian · trang · lọc; thanh lọc cũ phía trên đã ẩn', await pg.isVisible('#dock [data-fo="t"]') && await pg.isVisible('#dock [data-fo="f"]') && !(await pg.isVisible('#main .fbar .seg')));
+  await pg.click('#dock [data-fo="f"]'); await pg.waitForSelector('.fsh'); await pg.click('.fsh [data-fk="pp"][data-fv="NK-TRAM-MAY"]'); await pg.waitForTimeout(500);
+  await pg.screenshot({ path: OUT + '/3a-filter.png' }); await pg.click('#fok'); await pg.waitForTimeout(300);
   const n1 = await pg.$$eval('#feedList .post', (a) => a.length);
-  ok('Bảng tin: lọc theo sản phẩm', n1 >= 1 && n1 < n0, n0 + '→' + n1);
-  await pg.selectOption('#f-pp', ''); await pg.waitForTimeout(400);
+  ok('Bảng tin: lọc theo sản phẩm (bảng lọc), nút Lọc báo số bộ lọc', n1 >= 1 && n1 < n0 && /1/.test(await pg.textContent('#dock [data-fo="f"]')), n0 + '→' + n1);
+  await pg.click('#dock [data-fo="f"]'); await pg.click('#frs'); await pg.click('#fok'); await pg.waitForTimeout(400);
   await pg.screenshot({ path: OUT + '/3-feed.png', fullPage: true });
 
   // Sản phẩm
-  await pg.click('.tabs [data-v="perf"]'); await pg.click('[data-ps="prod"]'); await pg.waitForSelector('.pgrid .pcard'); ok('Hiệu quả ▸ Nội dung & sản phẩm: nút Hiệu quả vẫn sáng', /Hiệu quả/.test(await pg.textContent('.tabs .on'))); await pg.click('#rbtn'); await pg.click('.rpop [data-rk="365"]'); await pg.waitForTimeout(700);
+  await pg.click('.tabs [data-v="perf"]'); await pg.click('[data-ps="prod"]'); await pg.waitForSelector('.pgrid .pcard'); ok('Phân tích ▸ Nội dung & sản phẩm: nút Phân tích vẫn sáng', /Phân tích/.test(await pg.textContent('.tabs .on'))); 
   ok('Sản phẩm (bản đầy đủ): chủ đề, góc nội dung, 15 nhóm sản phẩm, thanh so với mức chung', (await pg.$$eval('[data-sj]', (a) => a.length)) >= 6 && (await pg.$$eval('[data-pc]', (a) => a.length)) >= 3 && (await pg.$$eval('.pcard.sc .mtr u', (a) => a.length)) >= 6);
+  await pg.click('#dock [data-fo="t"]'); await pg.click('.fsh [data-fk="rk"][data-fv="365"]'); await pg.click('#fok'); await pg.waitForTimeout(700);
   await pg.screenshot({ path: OUT + '/4-prod.png', fullPage: true });
   await pg.click('[data-pc="NK-TRAM-MAY"]'); await pg.waitForSelector('#sj-back'); await pg.waitForTimeout(800);
   ok('Sản phẩm JIZAI: 6 con số, đánh giá, bảng so sánh, khách quan tâm (sao)', (await pg.$$eval('.kpis.k6 .kpi', (a) => a.length)) === 6 && (await pg.$$eval('.sjtip li', (a) => a.length)) >= 1 && (await pg.$$eval('.sjg .card', (a) => a.length)) >= 4 && (await pg.$$eval('.culist .crow .stars', (a) => a.length)) >= 1);
   ok('không còn chữ "trung vị" (Sản phẩm)', await noTv(pg));
   await pg.screenshot({ path: OUT + '/5-prod-one.png', fullPage: true });
-  await pg.click('#sj-back'); await pg.click('#rbtn'); await pg.click('.rpop [data-rk="28"]'); await pg.waitForTimeout(400);
+  await pg.click('#sj-back'); await pg.waitForTimeout(300);
 
   // Hiệu quả
-  await pg.click('.tabs [data-v="perf"]'); await pg.waitForSelector('.groups .grp');
-  ok('Hiệu quả: 6 con số, biểu đồ, 3 nhóm bài', (await pg.$$eval('.kpis .kpi', (a) => a.length)) === 6 && (await pg.$$eval('.groups .grp', (a) => a.length)) === 3);
+  await pg.click('.tabs [data-v="perf"]'); await pg.waitForSelector('.rec .recl li');
+  ok('Phân tích: 6 con số, định hướng bài tiếp theo, nhóm SP hút nhất, góc nội dung, SP × góc, thời điểm, đối tượng QC', (await pg.$$eval('.kpis .kpi', (a) => a.length)) === 6 && (await pg.$$eval('.recl li', (a) => a.length)) >= 3 && (await pg.$$eval('[data-pc]', (a) => a.length)) >= 3 && (await pg.$$eval('[data-an]', (a) => a.length)) >= 3 && (await pg.$$eval('.hm2 td', (a) => a.length)) >= 10 && (await pg.$$eval('.tb.aud tr', (a) => a.length)) >= 3);
+  await pg.click('.dmode [data-val="all"]'); await pg.waitForTimeout(300);
+  ok('Phân tích: đổi cách tính lượt xem (tự nhiên / gồm quảng cáo)', /Lượt xem TB \/ bài/.test(await pg.textContent('.kpis')));
+  await pg.click('.dmode [data-val="org"]'); await pg.waitForTimeout(300);
+  await pg.click('#main .rk2 [data-pc] >> nth=0'); await pg.waitForSelector('#sj-back');
+  ok('Phân tích: bấm nhóm sản phẩm ⇒ mở phân tích sâu nhóm đó', true);
+  await pg.click('#sj-back'); await pg.click('[data-ps="perf"]'); await pg.waitForSelector('.rec');
   await pg.screenshot({ path: OUT + '/2-perf.png', fullPage: true });
 
   // Khách hàng ▸ Phân tích tin nhắn
@@ -192,6 +209,9 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   const wide = async () => m.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   ok('điện thoại: Tổng quan không tràn ngang', await wide());
   await m.pg.screenshot({ path: OUT + '/m-sum.png', fullPage: true });
+  ok('điện thoại: thanh lọc nổi nằm trên thanh dưới', await m.pg.evaluate(() => { const d = document.getElementById('dock').getBoundingClientRect(), n = document.getElementById('bnav').getBoundingClientRect(); return d.bottom <= n.top + 1 && d.height > 30; }));
+  await m.pg.click('#dock [data-fo="t"]'); await m.pg.waitForSelector('.fsh'); await m.pg.waitForTimeout(300); await m.pg.screenshot({ path: OUT + '/m-filter.png' });
+  await m.pg.click('#fok'); await m.pg.waitForTimeout(300);
   for (const v of ['feed', 'perf', 'ads', 'msg']) { await m.pg.click('#bnav [data-v="' + v + '"]'); await m.pg.waitForTimeout(800); ok('điện thoại: ' + v + ' không tràn ngang', await wide()); await m.pg.screenshot({ path: OUT + '/m-' + v + '.png', fullPage: true }); }
   await m.pg.click('[data-ms="cu"]'); await m.pg.waitForSelector('#clist .crow'); await m.pg.waitForTimeout(300);
   ok('điện thoại: danh sách khách không tràn', await wide());
