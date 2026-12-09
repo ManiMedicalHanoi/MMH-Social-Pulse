@@ -91,7 +91,7 @@ async function run(why) {
 /* đọc trang Facebook người dùng đang mở (thử / bổ sung tay) */
 async function runCurrent() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (!tab || !/^https:\/\/www\.facebook\.com\//.test(tab.url || '')) { set({ msg: 'Hãy mở 1 trang Facebook (trang bệnh viện / hội) rồi bấm lại.' }); return; }
+  if (!tab || !/^https:\/\/([a-z0-9-]+\.)?facebook\.com\//.test(tab.url || '')) { set({ msg: 'Hãy mở 1 trang Facebook (trang bệnh viện / hội) rồi bấm lại.' }); return; }
   set({ busy: true, err: '', msg: 'Đang đọc trang đang mở…' });
   try {
     const r = await scanTab(tab.id, 30);
