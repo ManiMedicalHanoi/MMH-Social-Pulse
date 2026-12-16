@@ -25,6 +25,7 @@ function api(qq) {
   if (a === 'spCustGet') return mock.custGet(qq);
   if (a === 'spCareAdd') return mock.careAdd(qq);
   if (a === 'spCareDel') return mock.careDel(qq);
+  if (a === 'spBotKey') return { ok: true, key: 'k'.repeat(44), bot: { on: true, seen: '2026-12-16 08:04', done: '2026-12-16 08:05', wait: 1, n: 3 } };
   if (a === 'spGen') return { ok: true, gen: mock.GEN.v, al: mock.AL };
   if (a === 'spFresh') { mock.GEN.v = 'g2'; return { ok: true, summary: { rows: { POSTS: 3 } }, gen: 'g2' }; }
   return { ok: false, error: 'x' };
@@ -63,6 +64,9 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('mmh_tk')); o.exp = Date.now() + 5 * 864e5; localStorage.setItem('mmh_tk', JSON.stringify(o)); });
   await pg.reload(); await pg.waitForTimeout(5000);
   ok('L-06 phiên sắp hết hạn ⇒ tự gia hạn', global.RENEWED >= 1 && await pg.evaluate(() => JSON.parse(localStorage.getItem('mmh_tk')).tk === 'tk3'));
+  await pg.click('#me'); await pg.click('#a-bot'); await pg.waitForSelector('#bk');
+  ok('L-06b Admin: menu tài khoản ▸ khoá bot Claude + trạng thái bot', (await pg.textContent('#bk')).length === 44 && /đang chờ 1 việc/.test(await pg.textContent('#botk')));
+  await pg.click('#cx');
   await pg.click('#me'); await pg.click('#lo'); await pg.click('#lo'); await pg.waitForSelector('#lg-pw');
   ok('L-07 Đăng xuất ⇒ lần sau đăng nhập bằng email + mật khẩu (không hỏi mã)', await pg.isVisible('#lg-pw') && (await pg.inputValue('#lg-email')) === 'giang@manimedicalhanoi.com');
   await pg.fill('#lg-pw', 'matkhau123'); await pg.click('#lg-go'); await pg.waitForSelector('#main .kpi');
@@ -74,7 +78,10 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   ({ pg, errs } = await page(b, { viewport: { width: 1440, height: 1000 } }, true));
   await pg.waitForSelector('.kpis.k8 .kpi'); await pg.waitForTimeout(800);
   ok('6 mục: Tổng quan · Bảng tin · Sản phẩm · Hiệu quả · Quảng cáo · Khách hàng', (await pg.$$eval('.tabs [data-v]', (a) => a.map((x) => x.textContent).join('|'))) === 'Tổng quan|Bảng tin|Sản phẩm|Hiệu quả|Quảng cáo|Khách hàng');
-  ok('Tổng quan (bản đầy đủ): 10 con số, Hiệu quả cao nhất, chi tiết, bản đồ bài, xếp hạng', (await pg.$$eval('.kpis.k8 .kpi', (a) => a.length)) === 10 && (await pg.$$eval('.bests .best', (a) => a.length)) >= 3 && await pg.isVisible('[data-fold="sum-detail"]') && (await pg.$$eval('svg.sc .dt', (a) => a.length)) >= 5 && (await pg.$$eval('table.rk tr', (a) => a.length)) >= 5);
+  ok('Tổng quan (v2.3 gọn): 10 con số có đường xu hướng, Hiệu quả cao nhất, lối sang Hiệu quả, Hỏi Claude thu gọn', (await pg.$$eval('.kpis.k8 .kpi', (a) => a.length)) === 10 && (await pg.$$eval('.kpis.k8 .spk', (a) => a.length)) >= 5 && (await pg.$$eval('.bests .best', (a) => a.length)) >= 3 && await pg.isVisible('.togo') && await pg.isVisible('.askmin') && !(await pg.$('svg.sc')));
+  ok('Kết quả quảng cáo tách theo mục tiêu (không cộng lẫn)', /nhấp liên kết|cuộc trò chuyện/.test(await pg.textContent('.kpis.k8')) && /Lượt người xem bài/.test(await pg.textContent('.kpis.k8')));
+  await pg.click('.kpis.k8 [data-trend="1"]'); await pg.waitForSelector('.sheet.wide .chart');
+  ok('bấm ô số ⇒ biểu đồ lớn của chỉ số', /Lượt người xem bài theo/.test(await pg.textContent('.sheet.wide h3'))); await pg.click('#cx');
   await pg.waitForSelector('.culist .crow', { timeout: 8000 });
   ok('Tổng quan: khách hàng cần chăm sóc, chấm sao', (await pg.$$eval('.culist .crow', (a) => a.length)) >= 1 && (await pg.$$eval('.culist .crow .stars', (a) => a.length)) >= 1);
   await pg.waitForSelector('.dgp .pt', { timeout: 15000 });
@@ -107,7 +114,11 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
 
   // Hiệu quả
   await pg.click('.tabs [data-v="perf"]'); await pg.waitForSelector('.groups .grp');
-  ok('Hiệu quả: 6 con số, biểu đồ, 3 nhóm bài', (await pg.$$eval('.kpis .kpi', (a) => a.length)) === 6 && (await pg.$$eval('.groups .grp', (a) => a.length)) === 3);
+  ok('Hiệu quả: 6 con số, biểu đồ, 3 nhóm bài', (await pg.$$eval('.kpis:not(.k8) .kpi', (a) => a.length)) >= 6 && (await pg.$$eval('.groups .grp', (a) => a.length)) === 3);
+  ok('Hiệu quả: tuyến nội dung (hướng triển khai), đọc nhanh chỉ số, bản đồ bài, xếp hạng', (await pg.$$eval('.tb.pill tr', (a) => a.length)) >= 4 && (await pg.$$eval('.tb.pill .vd', (a) => a.length)) >= 3 && (await pg.$$eval('svg.sc .dt', (a) => a.length)) >= 5 && (await pg.$$eval('table.rk tr', (a) => a.length)) >= 5);
+  await pg.click('[data-pill="p"]'); await pg.waitForTimeout(300);
+  ok('Tuyến nội dung: đổi sang nhóm sản phẩm', /JIZAI|Composite|Dao/.test(await pg.textContent('.tb.pill')));
+  await pg.click('[data-pill="a"]'); await pg.waitForTimeout(300);
   await pg.screenshot({ path: OUT + '/2-perf.png', fullPage: true });
 
   // Khách hàng ▸ Phân tích tin nhắn
@@ -183,7 +194,19 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   const wide = async () => m.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   ok('điện thoại: Tổng quan không tràn ngang', await wide());
   await m.pg.screenshot({ path: OUT + '/m-sum.png', fullPage: true });
-  for (const v of ['feed', 'prod', 'perf', 'ads', 'msg']) { await m.pg.click('#bnav [data-v="' + v + '"]'); await m.pg.waitForTimeout(800); ok('điện thoại: ' + v + ' không tràn ngang', await wide()); await m.pg.screenshot({ path: OUT + '/m-' + v + '.png', fullPage: true }); }
+  ok('điện thoại: bộ lọc + khoảng thời gian gom vào nút nổi (không còn thanh lọc chiếm chỗ)', await m.pg.isVisible('#ffab') && !(await m.pg.isVisible('#rbtn')) && /28 ngày qua · Cả 2 trang/.test(await m.pg.textContent('#ffab')));
+  await m.pg.click('#ffab'); await m.pg.waitForTimeout(400);
+  ok('điện thoại: bấm nút nổi ⇒ bảng lọc trượt lên', await m.pg.isVisible('#fsheet.open #rbtn'));
+  await m.pg.screenshot({ path: OUT + '/m-filter.png' });
+  await m.pg.click('#fsheet [data-k="page"][data-val="713970812079942"]'); await m.pg.waitForTimeout(600);
+  ok('điện thoại: đổi trang trong bảng lọc ⇒ nút nổi cập nhật', /Dental/.test(await m.pg.textContent('#ffab')));
+  await m.pg.click('#fsheet [data-fsx]'); await m.pg.waitForTimeout(300);
+  await m.pg.click('#ffab'); await m.pg.waitForTimeout(300); await m.pg.click('#fsheet [data-k="page"][data-val="all"]'); await m.pg.waitForTimeout(500); await m.pg.click('#fsheet [data-fsx]'); await m.pg.waitForTimeout(300);
+  await m.pg.evaluate(() => window.scrollTo(0, 2500)); await m.pg.waitForTimeout(300); await m.pg.evaluate(() => window.scrollTo(0, 3000)); await m.pg.waitForTimeout(400);
+  ok('điện thoại: cuộn xuống ⇒ thanh dưới tự ẩn', await m.pg.evaluate(() => document.body.classList.contains('navhide')));
+  await m.pg.evaluate(() => window.scrollTo(0, 2000)); await m.pg.waitForTimeout(400);
+  ok('điện thoại: cuộn lên ⇒ thanh dưới hiện lại', await m.pg.evaluate(() => !document.body.classList.contains('navhide')));
+  for (const v of ['feed', 'prod', 'perf', 'ads', 'msg']) { await m.pg.evaluate(() => { window.scrollTo(0, 0); document.body.classList.remove('navhide'); }); await m.pg.waitForTimeout(250); await m.pg.click('#bnav [data-v="' + v + '"]'); await m.pg.waitForTimeout(800); ok('điện thoại: ' + v + ' không tràn ngang', await wide()); await m.pg.screenshot({ path: OUT + '/m-' + v + '.png', fullPage: true }); }
   await m.pg.click('[data-ms="cu"]'); await m.pg.waitForSelector('#clist .crow'); await m.pg.waitForTimeout(300);
   ok('điện thoại: danh sách khách không tràn', await wide());
   await m.pg.screenshot({ path: OUT + '/m-cust.png', fullPage: true });

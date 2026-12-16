@@ -755,3 +755,61 @@ body.cal-on .bnav{display:none!important}
 .ccard.cpt .ccimg:has(.ctx){aspect-ratio:1/1}
 .ccard.cpt .ccimg .ctx{padding:34px 10px 10px;font-size:12.5px}
 @media (max-width:720px){.cday .ctx{font-size:0;padding:0}}
+
+/* v2.3 · điện thoại: nút lọc nổi + bảng lọc trượt từ dưới, thanh dưới tự ẩn khi cuộn */
+.ffab,.fsheet{display:none}
+@media (max-width:720px){
+  .bnav{transition:transform .22s ease}
+  body.navhide .bnav{transform:translateY(110%)}
+  .ffab{display:inline-flex;align-items:center;gap:7px;position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:35;max-width:calc(100vw - 28px);
+    background:var(--navy,#2C4A5E);color:#fff;border:0;border-radius:999px;padding:10px 15px;font:600 13px/1.2 inherit;box-shadow:0 6px 18px rgba(31,52,66,.28);transition:bottom .22s ease,opacity .2s}
+  .ffab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ffab .fn{font-style:normal;background:#fff;color:var(--navy,#2C4A5E);border-radius:999px;min-width:19px;height:19px;display:inline-grid;place-items:center;font-size:11.5px;padding:0 5px}
+  body.navhide .ffab{bottom:calc(16px + env(safe-area-inset-bottom))}
+  body.fsopen .ffab{opacity:0;pointer-events:none}
+  .fsheet{display:block;position:fixed;inset:0;z-index:45;background:rgba(15,25,35,0);pointer-events:none;visibility:hidden;transition:background .2s,visibility 0s .26s}
+  .fsheet.open{background:rgba(15,25,35,.45);pointer-events:auto;visibility:visible;transition:background .2s}
+  .fspan{position:absolute;left:0;right:0;bottom:0;background:var(--bg,#F3F5F8);border-radius:18px 18px 0 0;max-height:82vh;overflow:auto;
+    padding:12px 14px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .24s ease;box-shadow:0 -8px 24px rgba(15,25,35,.18)}
+  .fsheet.open .fspan{transform:none}
+  .fsh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 10px;position:sticky;top:-12px;background:inherit;z-index:1}
+  .fsh b{font-size:15px}
+  .fsb .fbar{margin:0 0 10px;flex-wrap:wrap}
+  .fsb .chips{flex-wrap:wrap;overflow:visible}
+  body.fsopen{overflow:hidden}
+  #main{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+}
+.acq{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acq .btn{display:inline-flex;align-items:center;gap:6px}
+@media (min-width:721px){.acq{display:none}}
+@media (max-width:720px){#xls,#hlp,#inst{display:none!important}}
+.kpi .spk{display:block;width:100%;height:24px;margin-top:6px;color:#8FA7B8}
+.kpi.kclick{cursor:pointer}
+.kpi.kclick:hover{border-color:#B9C7D2}
+.kpi .ku{font-size:12px;font-weight:600;color:var(--mute)}
+.kpi em.mut + em.mut{display:block;margin-top:2px}
+.sheet.wide{max-width:760px}
+.dgold{display:flex;gap:6px;align-items:flex-start;background:#FFF7E6;border:1px solid #F1DDB0;color:#7A5A12;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:10px 0 4px}
+.dgold svg{flex:none;margin-top:2px}
+.askmin{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;margin-bottom:16px}
+.askmin > span{flex:1;display:flex;flex-direction:column;gap:2px}
+.askmin > svg{color:var(--navy);flex:none}
+.askmin:hover{border-color:#B9C7D2}
+.bimg img{object-position:50% 0}
+/* v2.3 · tuyến nội dung */
+.pillc .chd{flex-wrap:wrap;gap:10px}
+.pseg button{font-size:12.5px}
+.pins{margin:10px 0 12px;padding-left:18px;font-size:13.5px;line-height:1.55}
+.pins li{margin:3px 0}
+.tb.pill td{vertical-align:top}
+.tb.pill .vd{margin-bottom:3px;display:inline-block}
+.tb.pill .up{color:#1E7A4C;font-weight:600}.tb.pill .down{color:#B0413E;font-weight:600}.tb.pill .mut{color:var(--mute)}
+.mix{display:flex;flex-direction:column;gap:3px;width:150px;max-width:100%;margin:2px 0 3px}
+.mix i{display:block;height:6px;border-radius:3px;min-width:2px}
+.mix .ms{background:#2C4A5E}.mix .mr{background:#8FB3CF}
+.togo{margin-top:16px}
+/* v2.3: khoá bot Claude (menu tài khoản, Admin) */
+.botk{margin-top:16px;padding-top:14px;border-top:1px solid var(--line,#e3e8ec)}
+.botk h4{margin:0 0 4px}
+.kbox{display:flex;gap:8px;align-items:center;margin:8px 0}
+.kbox code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;background:#f3f6f8;border-radius:8px;padding:8px 10px;user-select:all}
