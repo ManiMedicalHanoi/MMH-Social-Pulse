@@ -1,4 +1,5 @@
 /* MMH Social Pulse · v3.0 · 08/12/2026 (v1.0 05/12/2026)
+   v3.2: Claude qua bot GitHub gói đăng ký (QUEUED, khoá bot cho Admin).
    v3.0 (người dùng rà soát): ① nút AI bật / tắt (máy chủ social v1.4 ▸ spAiSet), mặc định TẮT ⇒ không tự gọi Claude; nhận định nhanh theo quy tắc;
          ② sửa số liệu: người xem trang = trung bình / ngày (trước cộng các ngày ⇒ tháng 11 ra ~700.000), bài = LƯỢT xem (Meta không trả lượt xem từng bài), lượt xem tự nhiên = lượt xem − hiển thị QC của bài;
          ③ thanh lọc nổi #dock + bảng lọc openFilters (thay thanh lọc phía trên); ④ màn Phân tích (renderPerf) = dashboard định hướng bài tiếp theo;
@@ -690,7 +691,11 @@ function subjAI(s, rg, S, A, Q, force) {
   var k = s + "|" + rg.from + "|" + rg.to + "|" + U.page, st = SDG[k] || (SDG[k] = { d: null, busy: false, err: "" });
   if (st.busy) return; st.busy = true; st.err = ""; if (force) st.d = null;
   apiPost("spDigest", { from: rg.from, to: rg.to, page: U.page, label: rg.label, subj: subjName(s), data: JSON.stringify(subjData(S, A, s, Q, rg)), force: force ? 1 : "" }).then(function (r) {
-    st.busy = false; if (r && r.ok) st.d = r; else st.err = (r && r.error) || "Chưa viết được gợi ý."; if (U.view === "prod" && SUBJ === s) { var y = window.scrollY; renderProd(); window.scrollTo(0, y); }
+    st.busy = false; st.q = null; clearTimeout(st.rt);
+    if (r && r.ok) { st.d = r; if (r.note) toast(r.note); }
+    else if (r && r.code === "QUEUED") { st.q = r; st.rt = setTimeout(function () { if (!st.d && U.view === "prod" && SUBJ === s) subjAI(s, rg, S, A, Q, false); }, QWAIT); }   // v3.2: bot Claude ⇒ hỏi lại sau 2 phút
+    else st.err = (r && r.error) || "Chưa viết được gợi ý.";
+    if (U.view === "prod" && SUBJ === s) { var y = window.scrollY; renderProd(); window.scrollTo(0, y); }
   }, function (e) { st.busy = false; st.err = e.message; if (U.view === "prod" && SUBJ === s) renderProd(); });
 }
 function subjAICard(s, rg) {
@@ -698,7 +703,7 @@ function subjAICard(s, rg) {
   var st = SDG[s + "|" + rg.from + "|" + rg.to + "|" + U.page];
   var head = '<div class="chd"><h3>Claude gợi ý ý tưởng bài</h3>' + (st && st.d ? '<button class="lk" id="sj-re">' + ic("ref", 13) + " Viết lại</button>" : "") + "</div>";
   if (!st || (!st.d && !st.busy && !st.err)) return '<div class="card pad ins dg">' + head + '<p class="sm">Claude đọc bảng số của nhóm này (định dạng, góc nội dung, thời điểm, khách hỏi gì), đánh giá và đề xuất 3 đến 4 ý tưởng bài cụ thể.</p><button class="btn" id="sj-ai">Viết gợi ý</button></div>';
-  if (!st.d) return '<div class="card pad ins dg">' + head + (st.err ? '<p class="sm">' + esc(st.err) + '</p><button class="btn" id="sj-ai">Thử lại</button>' : '<p class="dgw"><i class="ld"></i>Claude đang đọc số liệu nhóm này…</p>') + "</div>";
+  if (!st.d) return '<div class="card pad ins dg">' + head + (st.err ? '<p class="sm">' + esc(st.err) + '</p><button class="btn" id="sj-ai">Thử lại</button>' : st.q && !st.busy ? '<p class="dgw"><i class="ld"></i>' + esc(st.q.error || "Claude đang viết gợi ý, có sau khoảng 15 đến 30 phút.") + "</p>" : '<p class="dgw"><i class="ld"></i>Claude đang đọc số liệu nhóm này…</p>') + "</div>";
   var d = st.d;
   return '<div class="card pad ins dg">' + head + '<p class="dgh">' + esc(nv(d.headline)) + '</p><div class="dgp">' + d.points.map(function (p) { var kk = KIND[p.kind] || KIND.chu_y; return '<div class="pt v-' + kk[0] + '"><div class="pt1">' + vchip({ k: kk[0], t: kk[1] }) + "<b>" + esc(nv(p.title)) + "</b></div><p>" + esc(nv(p.text)) + "</p></div>"; }).join("") + "</div>" +
     (d.actions.length ? '<div class="dga"><b>Ý tưởng bài</b><ol>' + d.actions.map(function (a) { return "<li>" + esc(nv(a)) + "</li>"; }).join("") + "</ol></div>" : "") +
@@ -728,7 +733,10 @@ var AIS = null;
 function aiOn() { return !!(AIS && AIS.on); }
 function setAI(a) { var was = aiOn(); AIS = a; paintAIB(); if (was !== aiOn() && D) paintKeep(); }
 function paintAIB() { var b = $("aib"); if (!b || !AIS) return; b.hidden = false; b.classList.toggle("on", aiOn());
-  b.innerHTML = ic("spark", 16) + "<span>" + (aiOn() ? "AI bật" : "AI tắt") + "</span>"; b.title = aiOn() ? "Phân tích bằng Claude đang bật" : "Phân tích bằng Claude đang tắt: không tốn chi phí AI"; }
+  b.innerHTML = ic("spark", 16) + "<span>" + (aiOn() ? "AI bật" : "AI tắt") + "</span>"; b.title = botOn() ? "Claude chạy qua gói đăng ký (bot GitHub), không tính phí API" : aiOn() ? "Phân tích bằng Claude đang bật" : "Phân tích bằng Claude đang tắt: không tốn chi phí AI"; }
+/* v3.2: máy chủ social v1.6 ▸ bot GitHub dùng gói đăng ký Claude (Sonnet), không tính phí API; việc Claude vào hàng chờ ⇒ trả code "QUEUED", 15 đến 30 phút sau có kết quả */
+function botOn() { return !!(AIS && AIS.bot && AIS.bot.on && !AIS.api); }
+var QWAIT = 120000;
 function openAI() {
   var s = $("shade"), a = AIS || {};
   function draw() {
@@ -736,17 +744,34 @@ function openAI() {
       '<div class="aist ' + (aiOn() ? "on" : "") + '"><b>' + (aiOn() ? "Đang BẬT" : "Đang TẮT") + "</b><span>" + (a.by ? esc(a.by) + " " + (aiOn() ? "bật" : "tắt") + " lúc " + esc(String(a.at).slice(11, 16) + " " + ddmm(a.at)) : "Mặc định tắt") + "</span></div>" +
       "<p><b>Khi tắt</b> (không tốn chi phí): số liệu, xếp hạng, dashboard, nhận định nhanh đều tính theo quy tắc từ số liệu Facebook. Tin nhắn mới được phân loại theo từ khoá (hỏi giá, muốn mua, nơi mua, sản phẩm nào…).</p>" +
       "<p><b>Khi bật</b>: máy chủ dùng Claude đọc tin nhắn mới (tóm tắt, khách cần gì, nên gọi lại) và gắn nhãn bài mới mỗi giờ; có thêm nút «Claude viết bản tin», «Hỏi Claude», gợi ý ý tưởng bài (chỉ chạy khi bấm).</p>" +
-      '<p class="sm">Chi phí Claude tháng ' + esc(String((a.use && a.use.m) || "").slice(5)) + ": " + String((a.use && a.use.usd) || 0).replace(".", ",") + " / " + (a.cap || 5) + " USD (trần, quá trần tự dừng). Kết quả đã phân tích trước đây vẫn giữ.</p>" +
-      '<div class="act">' + (a.can ? '<button class="btn ' + (aiOn() ? "" : "pri") + '" id="ai-t">' + (aiOn() ? "Tắt phân tích bằng Claude" : "Bật phân tích bằng Claude") + "</button>" : '<span class="sm">Chỉ Admin, Giám đốc, HOD bật / tắt được.</span>') + '<button class="btn" id="cx2">Đóng</button></div></div>';
+      (botOn() ? '<p class="aibot"><b>Đang chạy bằng gói đăng ký Claude</b> (Sonnet, qua bot GitHub): không tính phí API. Bản tin, câu trả lời, ý tưởng bài có sau khoảng 15 đến 30 phút (7h đến 23h), app tự hiện khi xong.</p>'
+        : '<p class="sm">Chi phí Claude tháng ' + esc(String((a.use && a.use.m) || "").slice(5)) + ": " + String((a.use && a.use.usd) || 0).replace(".", ",") + " / " + (a.cap || 5) + " USD (trần, quá trần tự dừng). Kết quả đã phân tích trước đây vẫn giữ.</p>") +
+      (D && D.admin ? '<div class="botk"><h4>Claude qua gói đăng ký (không tốn phí API)</h4><p class="sm">Tạo khoá ⇒ bật chế độ bot. Dán khoá vào secret SP_BOT_KEY của kho mmh-backend (cùng secret CLAUDE_CODE_OAUTH_TOKEN).</p><div id="botk"><button class="btn" id="a-bot">Xem khoá bot Claude</button></div></div>' : "") +
+      '<div class="act">' + (botOn() ? "" : a.can ? '<button class="btn ' + (aiOn() ? "" : "pri") + '" id="ai-t">' + (aiOn() ? "Tắt phân tích bằng Claude" : "Bật phân tích bằng Claude") + "</button>" : '<span class="sm">Chỉ Admin, Giám đốc, HOD bật / tắt được.</span>') + '<button class="btn" id="cx2">Đóng</button></div></div>';
     s.hidden = false; document.body.style.overflow = "hidden";
     s.onclick = function (e) { if (e.target === s) closeViewer(true); };
     $("cx").onclick = $("cx2").onclick = function () { closeViewer(true); };
+    if ($("a-bot")) $("a-bot").onclick = function () { botKey(false); };
     var t = $("ai-t"); if (t) t.onclick = function () { t.disabled = true; t.textContent = "Đang lưu…";
       api("spAiSet", { on: aiOn() ? 0 : 1 }).then(function (r) { if (r && r.ok) { a = r.ai; setAI(r.ai); toast(aiOn() ? "Đã bật phân tích bằng Claude." : "Đã tắt phân tích bằng Claude."); draw(); } else { toast((r && r.error) || "Chưa lưu được."); draw(); } }, function (e) { toast(e.message); draw(); }); };
   }
   draw();
 }
 document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-aiopen]"); if (b) openAI(); });
+/* v3.2: khoá bot Claude (chỉ Admin; máy chủ spBotKey). renew = đổi khoá (phải cập nhật lại secret) */
+function botKey(renew) {
+  var w = $("botk"); if (!w) return; w.innerHTML = '<p class="dgw"><i class="ld"></i>Đang lấy khoá…</p>';
+  api("spBotKey", renew ? { renew: 1 } : {}).then(function (r) {
+    if (!$("botk")) return;
+    if (!r || !r.ok) { w.innerHTML = '<p class="sm">' + esc((r && r.error) || "Chưa lấy được khoá.") + "</p>"; return; }
+    var b = r.bot || {}; if (AIS) { AIS.bot = b; paintAIB(); }
+    w.innerHTML = '<div class="kbox"><code id="bk">' + esc(r.key) + '</code><button class="btn" id="bkc">Chép</button></div>' +
+      '<p class="sm">' + (b.seen ? "Bot hỏi việc lần cuối " + esc(String(b.seen).slice(11, 16) + " " + ddmm(b.seen)) + (b.done ? " · làm xong việc cuối " + esc(String(b.done).slice(11, 16) + " " + ddmm(b.done)) : "") + " · đang chờ " + (b.wait || 0) + " việc." : "Bot chưa chạy lần nào. Thêm secret SP_BOT_KEY và CLAUDE_CODE_OAUTH_TOKEN vào kho mmh-backend.") + "</p>" +
+      '<button class="lk" id="bkr">Đổi khoá</button>';
+    $("bkc").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(r.key) : Promise.reject()).then(function () { toast("Đã chép khoá."); }, function () { toast("Hãy chọn và chép khoá bằng tay."); }); };
+    $("bkr").onclick = function () { if ($("bkr").getAttribute("data-ok") !== "1") { $("bkr").setAttribute("data-ok", "1"); $("bkr").textContent = "Bấm lần nữa: khoá cũ hết hiệu lực, phải cập nhật secret"; return; } botKey(true); };
+  }, function (e) { if ($("botk")) w.innerHTML = '<p class="sm">' + esc(e.message) + "</p>"; });
+}
 
 /* ═════════ gần thời gian thực: hỏi thế hệ dữ liệu mỗi phút, có bài mới ⇒ tải lại; nút "Lấy bài mới ngay" ═════════ */
 var LIVE = { t: 0 };
@@ -970,14 +995,19 @@ function digestData(rg) {
 function digestGet(rg, force) {
   var k = rg.from + "|" + rg.to + "|" + U.page;
   if (!force && DG.key === k && (DG.d || DG.busy)) return DG.d;
+  if (!force && DG.key === k && DG.q) return null;   // v3.2: đang chờ bot, hẹn giờ hỏi lại sẽ gọi
   if (DG.busy) return null;
-  if (DG.key !== k) { DG.key = k; DG.d = null; DG.err = ""; DG.t0 = Date.now(); }
+  if (DG.key !== k) { DG.key = k; DG.d = null; DG.err = ""; DG.q = null; clearTimeout(DG.rt); DG.t0 = Date.now(); }
   var adOk = !!adSum(rg, rerender), msOk = !!msgLoad(rg) || !!MSG.err;
   if (!force && (!adOk || !msOk) && Date.now() - DG.t0 < 9000) { clearTimeout(DG.tm); DG.tm = setTimeout(rerender, 1500); return null; }   // chờ số quảng cáo + tin nhắn (≤ 9 giây)
   DG.busy = true; DG.err = ""; if (force) DG.d = null;
   apiPost("spDigest", { from: rg.from, to: rg.to, page: U.page, label: rg.label, data: JSON.stringify(digestData(rg)), force: force ? 1 : "" }).then(function (r) {
     DG.busy = false; if (DG.key !== k) return;
-    if (r && r.ok) { DG.d = r; if (r.note) toast(r.note); } else DG.err = (r && r.error) || "Chưa viết được bản tin."; rerender();
+    DG.q = null; clearTimeout(DG.rt);
+    if (r && r.ok) { DG.d = r; if (r.note) toast(r.note); }
+    else if (r && r.code === "QUEUED") { DG.q = r; DG.rt = setTimeout(function () { if (DG.key === k && !DG.d) { DG.q = null; digestGet(RG()); } }, QWAIT); }   // v3.2: bot Claude viết trong hàng chờ ⇒ hỏi lại sau 2 phút
+    else DG.err = (r && r.error) || "Chưa viết được bản tin.";
+    rerender();
   }, function (e) { DG.busy = false; DG.err = e.message; rerender(); });
   return null;
 }
@@ -994,7 +1024,7 @@ function digestCard(rg, onlyArea, fallback) {
     var list = fallback && fallback.length ? '<ul>' + fallback.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "";
     var foot = !aiOn() ? '<p class="sm">Tính theo quy tắc từ số liệu của trang, không dùng AI.' + (AIS && AIS.can ? ' <button class="lk" data-aiopen>Bật phân tích bằng Claude</button>' : "") + "</p>"
       : !want ? '<button class="btn aigo" id="dg-go">' + ic("spark", 14) + " Claude viết bản tin</button>"
-      : DG.err ? '<p class="sm">' + esc(DG.err) + '</p><button class="btn" id="dg-go">Thử lại</button>' : '<p class="dgw"><i class="ld"></i>Claude đang đọc số liệu và viết bản tin…</p>';
+      : DG.err ? '<p class="sm">' + esc(DG.err) + '</p><button class="btn" id="dg-go">Thử lại</button>' : DG.q && !DG.busy ? '<p class="dgw"><i class="ld"></i>' + esc(DG.q.error || "Claude đang viết bản tin, có sau khoảng 15 đến 30 phút.") + "</p>" : '<p class="dgw"><i class="ld"></i>Claude đang đọc số liệu và viết bản tin…</p>';
     if (!list && !aiOn()) return "";
     return '<div class="card pad ins dg">' + head + list + foot + "</div>";
   }
@@ -1025,7 +1055,15 @@ document.addEventListener("click", function (e) { var g = e.target.closest && e.
 function flash(t) { var e = $("sync"); if (!e) return; if (isMob()) { toast(t, 2500); return; } e.classList.add("new"); e.textContent = t; clearTimeout(flash._t); flash._t = setTimeout(function () { e.classList.remove("new"); spin(false); }, 4000); }
 
 /* ═════════ v1.9 · HỎI CLAUDE về số liệu đang xem (máy chủ SP_Ask.gs ▸ spAsk, 30 câu / người / ngày) ═════════ */
-var ASK = { list: [], busy: false, q: "" };
+var ASK = { list: (ls("sp_ask_v1") || []).filter(function (x) { return x && x.q && (x.a || x.pend) && Date.now() - (x.t || 0) < 3 * 864e5; }), busy: false, q: "" };   // v3.2: lưu câu hỏi (bot trả lời sau 15 đến 30 phút)
+function askSave() { ls("sp_ask_v1", ASK.list.slice(0, 6)); }
+/* v3.2: câu hỏi đang chờ bot ⇒ hỏi spAskGet mỗi 2 phút */
+function askPoll() {
+  clearTimeout(askPoll.t); var L = ASK.list.filter(function (x) { return x.pend; }); if (!L.length || !auth()) return;
+  Promise.all(L.map(function (x) { return api("spAskGet", { id: x.pend }).then(function (r) { if (r && r.ok && r.answer) { x.a = r; delete x.pend; } else if (r && r.code && r.code !== "QUEUED") { x.err = r.error || "Chưa trả lời được."; delete x.pend; } }, function () {}); }))
+    .then(function () { askSave(); paintAsk(); if (ASK.list.some(function (x) { return x.pend; })) askPoll.t = setTimeout(askPoll, QWAIT); });
+}
+setTimeout(askPoll, 5000);
 var ASKQ = ["Bài nào hiệu quả nhất và vì sao?", "Vì sao lượt xem tăng hay giảm so với kỳ trước?", "Chiến dịch quảng cáo nào nên tăng ngân sách?", "Khách nhắn tin hỏi gì nhiều nhất?", "Tuần tới nên đăng bài gì?"];
 function askCard(rg) {
   if (!aiOn()) return "";   // v3.0: chỉ khi bật phân tích bằng Claude
@@ -1035,7 +1073,7 @@ function askCard(rg) {
   if (!ASK.list.length && !ASK.busy) h += '<div class="chips askc">' + ASKQ.map(function (q) { return '<button class="chip" type="button" data-ask="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>";
   h += ASK.list.slice(0, 3).map(function (x) {
     return '<div class="aska"><p class="askq">' + esc(x.q) + (x.lb ? ' <span class="sm">· ' + esc(x.lb) + "</span>" : "") + "</p>" +
-      (x.err ? '<p class="sm">' + esc(x.err) + "</p>" : "<p>" + esc(nv(x.a.answer)) + "</p>" + (x.a.points && x.a.points.length ? "<ul>" + x.a.points.map(function (t) { return "<li>" + esc(nv(t)) + "</li>"; }).join("") + "</ul>" : "") +
+      (x.pend ? '<p class="dgw"><i class="ld"></i>Claude đang trả lời (bot gói đăng ký), có sau khoảng 15 đến 30 phút. App tự hiện khi xong.</p>' : x.err ? '<p class="sm">' + esc(x.err) + "</p>" : "<p>" + esc(nv(x.a.answer)) + "</p>" + (x.a.points && x.a.points.length ? "<ul>" + x.a.points.map(function (t) { return "<li>" + esc(nv(t)) + "</li>"; }).join("") + "</ul>" : "") +
         (x.a.next && x.a.next.length ? '<div class="chips askc">' + x.a.next.map(function (q) { return '<button class="chip" type="button" data-ask="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" : "")) + "</div>";
   }).join("");
   return h + '<p class="sm">Claude chỉ trả lời dựa trên số liệu đang hiện trong app, không có tên khách hàng. Kiểm tra lại số trước khi dùng trong báo cáo.</p></div>';
@@ -1052,8 +1090,8 @@ function askGo(q) {
   ASK.busy = true; ASK.q = q; paintAsk();
   apiPost("spAsk", { q: q, from: rg.from, to: rg.to, page: U.page, label: rg.label, data: JSON.stringify(digestData(rg)) }).then(function (r) {
     ASK.busy = false; ASK.q = "";
-    ASK.list.unshift(r && r.ok ? { q: q, a: r, lb: rg.label } : { q: q, err: (r && r.error) || "Chưa trả lời được, thử lại sau.", lb: rg.label });
-    paintAsk();
+    ASK.list.unshift(r && r.ok ? { q: q, a: r, lb: rg.label, t: Date.now() } : r && r.code === "QUEUED" ? { q: q, pend: r.id, lb: rg.label, t: Date.now() } : { q: q, err: (r && r.error) || "Chưa trả lời được, thử lại sau.", lb: rg.label });
+    askSave(); paintAsk(); askPoll.t = setTimeout(askPoll, QWAIT);
   }, function (e) { ASK.busy = false; ASK.list.unshift({ q: q, err: "Chưa trả lời được: " + e.message }); paintAsk(); });
 }
 
@@ -1753,7 +1791,7 @@ function renderMsg() {
   if (A2.length) { var at = top(cnt(A2, function (c) { return c.ai.asp; }), 2), sa = cnt(L, function (c) { return srcK(c); }), adn = (sa.ad || 0) + (sa.ad2 || 0);
     if (at.length) IN.push("Khía cạnh khách hỏi nhiều nhất: " + at.map(function (x) { return aspName(x[0]).toLowerCase() + " (" + pct(x[1], A2.length) + " cuộc trò chuyện)"; }).join(", ") + ".");
     if (adn) IN.push(pct(adn, L.length) + " cuộc trò chuyện đến từ quảng cáo" + (sa.cmt ? ", " + pct(sa.cmt, L.length) + " từ bình luận bài đăng" : "") + "."); }
-  var nRule = L.filter(function (c) { return c.ai && c.ai.rule; }).length; if (nRule) IN.push(nRule + " / " + L.length + " cuộc trò chuyện được phân loại theo từ khoá trong tin nhắn (chủ đề, sản phẩm, khía cạnh)" + (aiOn() ? ", Claude phân tích dần mỗi giờ." : ". Bật phân tích bằng Claude để có tóm tắt từng cuộc."));
+  var nRule = L.filter(function (c) { return c.ai && c.ai.rule; }).length; if (nRule) IN.push(nRule + " / " + L.length + " cuộc trò chuyện được phân loại theo từ khoá trong tin nhắn (chủ đề, sản phẩm, khía cạnh)" + (botOn() ? ", Claude (bot gói đăng ký) phân tích dần, 15 phút một lượt." : aiOn() ? ", Claude phân tích dần mỗi giờ." : ". Bật phân tích bằng Claude để có tóm tắt từng cuộc."));
   h += digestCard(rg, "tin_nhan", IN);
   h += askCard(rg);
   // biểu đồ (v1.9: gom thành khối thu gọn)
@@ -1776,7 +1814,7 @@ function renderMsg() {
     fl.map(function (x) { return '<button class="chip' + (F === x[0] ? " on" : "") + '" data-mf="' + esc(x[0]) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>" +
     (LL.length ? LL.slice(0, 200).map(convRow).join("") : '<p class="sm">Không có cuộc trò chuyện.</p>') + "</div>";
   h += '<p class="sm">Tên, số điện thoại, email của khách đã được ẩn trước khi lưu và trước khi gửi Claude phân tích. Meta chỉ cho đọc khoảng 20 tin gần nhất mỗi cuộc trò chuyện; app giữ lại tin đã đọc từ ngày bật tính năng.' +
-    (D.admin && M.ai ? " Chi phí Claude tháng này: " + (M.ai.use.usd || 0).toString().replace(".", ",") + " / " + M.ai.cap + " USD." : "") + "</p>";
+    (botOn() ? " Claude chạy qua bot GitHub bằng gói đăng ký, không tính phí API." : D.admin && M.ai && M.ai.use ? " Chi phí Claude tháng này: " + (M.ai.use.usd || 0).toString().replace(".", ",") + " / " + M.ai.cap + " USD." : "") + "</p>";
   $("main").innerHTML = h; wireFilters(); wireDigest(); wireAsk(); wireMseg();
   document.querySelectorAll("[data-mf]").forEach(function (b) { b.onclick = function () { var inChips = !!b.closest(".chips"); MSG.f = b.getAttribute("data-mf"); var y = window.scrollY; renderMsg();
     if (inChips) window.scrollTo(0, y); else { var c = document.getElementById("convs"); if (c) c.scrollIntoView(); } }; });
@@ -2505,6 +2543,6 @@ $("xls").innerHTML = ic("xls", 16) + "<span>Tải Excel</span>"; $("xls").onclic
 $("aib").onclick = openAI;
 $("hlp").innerHTML = ic("info", 18); $("hlp").onclick = function () { openHelp(); };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
-window.SP = { cal: openCal, state: U, data: function () { return D; }, open: openPost, prodOf: prodOf, live: liveCheck, ask: askGo, go: go, interest: interest, cust: function () { return CU.d; }, xlsx: xlsx };
+window.SP = { cal: openCal, state: U, data: function () { return D; }, open: openPost, prodOf: prodOf, live: liveCheck, ask: askGo, go: go, interest: interest, cust: function () { return CU.d; }, xlsx: xlsx, setAI: setAI, askPoll: askPoll, askReset: function () { localStorage.removeItem("sp_ask_v1"); ASK.list = []; } };
 start();
 })();

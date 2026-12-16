@@ -15,6 +15,9 @@ function api(qq) {
   if (a === 'rhAuthRenew') { global.RENEWED = (global.RENEWED || 0) + 1; return { ok: true, token: 'tk3', exp: Date.now() + 30 * 864e5, user: { pic: 'Giang' } }; }
   if (a === 'spBoot') return Object.assign(mock.boot(qq), { ai: AI });
   if (a === 'spAiSet') { AI.on = qq.on === '1'; AI.by = 'Giang'; AI.at = '2026-12-08 10:00'; return { ok: true, ai: AI }; }
+  if (a === 'spBotKey') return { ok: true, key: 'k'.repeat(44), bot: { on: true, seen: '2026-12-16 08:04', done: '2026-12-16 08:05', wait: 1, n: 3 } };
+  if (global.BOTQ && (a === 'spDigest' || a === 'spAsk')) return { ok: false, code: 'QUEUED', id: 'Q1', error: 'Claude đang viết (bot chạy bằng gói đăng ký Claude, không tốn phí API).' };
+  if (a === 'spAskGet') { global.ASKGET = (global.ASKGET || 0) + 1; return global.ASKGET > 1 ? { ok: true, answer: 'Bài ca lâm sàng hút nhất.', points: [], next: [] } : { ok: false, code: 'QUEUED' }; }
   if (a === 'spDigest' && !AI.on) { global.DG_OFF = (global.DG_OFF || 0) + 1; return { ok: false, code: 'AI_OFF', error: 'tắt' }; }
   if (a === 'spMedia') return mock.media(qq.ids);
   if (a === 'spAdSum') return mock.adSum(qq);
@@ -88,6 +91,21 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   await pg.click('#dg-go'); await pg.waitForSelector('.dgp .pt', { timeout: 15000 });
   ok('Tổng quan: bấm ⇒ bản tin phân tích (Claude)', await pg.isVisible('.dgh'));
   await pg.click('#aib'); await pg.click('#ai-t'); await pg.waitForTimeout(300); await pg.click('#cx2'); await pg.waitForTimeout(300);
+  // v3.2: bot gói đăng ký (máy chủ social v1.6): QUEUED ⇒ hiện chờ, Hỏi Claude hỏi lại spAskGet; Admin xem khoá bot trong bảng AI
+  global.BOTQ = 1; await pg.evaluate(() => SP.setAI({ on: true, api: false, can: true, bot: { on: true, wait: 0 }, use: { usd: 0 }, cap: 5 }));
+  await pg.click('#aib'); await pg.waitForSelector('#a-bot');
+  const bot1 = /gói đăng ký/.test(await pg.textContent('.aish')) && !(await pg.$('#ai-t'));
+  await pg.click('#a-bot'); await pg.waitForSelector('#bk');
+  ok('bot gói đăng ký: bảng AI báo không tính phí API, Admin xem khoá bot + trạng thái', bot1 && (await pg.textContent('#bk')).length === 44 && /đang chờ 1 việc/.test(await pg.textContent('#botk')));
+  await pg.screenshot({ path: OUT + '/1c-ai-bot.png' }); await pg.click('#cx2'); await pg.waitForTimeout(300);
+  await pg.click('#dg-re'); await pg.waitForTimeout(800);
+  ok('bot: bản tin vào hàng chờ ⇒ báo đang viết (không báo lỗi)', /gói đăng ký/.test(await pg.textContent('.dg')) && !(await pg.$('.dg #dg-go')));
+  await pg.fill('#askq', 'Bài nào hút nhất?'); await pg.click('#askf button'); await pg.waitForTimeout(600);
+  const pend = /15 đến 30 phút/.test(await pg.textContent('#ask'));
+  await pg.evaluate(() => SP.askPoll()); await pg.waitForTimeout(500); await pg.evaluate(() => SP.askPoll()); await pg.waitForTimeout(600);
+  ok('bot: Hỏi Claude chờ ⇒ tự hỏi lại ⇒ hiện câu trả lời, lưu trên máy', pend && /ca lâm sàng hút nhất/.test(await pg.textContent('#ask')) && await pg.evaluate(() => (JSON.parse(localStorage.getItem('sp_ask_v1')) || []).some((x) => x.a)));
+  global.BOTQ = 0; await pg.evaluate(() => { SP.askReset(); SP.setAI({ on: false, can: true, use: { usd: 0.4, m: '2026-12' }, cap: 5 }); });
+  await pg.waitForTimeout(300);
   ok('không còn chữ "trung vị" trên màn hình', await noTv(pg));
   await pg.screenshot({ path: OUT + '/1-sum.png', fullPage: true });
   await pg.click('#hlp'); await pg.waitForSelector('.help2');

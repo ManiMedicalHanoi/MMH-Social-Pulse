@@ -952,3 +952,9 @@ main{padding-bottom:110px}
 .dock{background:rgba(43,36,18,.94)}
 .dock .df.on,.dock .ld{background:var(--acc)}
 .dock .df.on b{background:#2B2412}
+/* v3.2: Claude qua gói đăng ký (bảng AI, Admin xem khoá bot) */
+.aibot{background:var(--soft,#fff7da);border-radius:10px;padding:10px 12px}
+.botk{margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#e8e2cf)}
+.botk h4{margin:0 0 4px}
+.kbox{display:flex;gap:8px;align-items:center;margin:8px 0}
+.kbox code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;background:#f6f2e4;border-radius:8px;padding:8px 10px;user-select:all}
