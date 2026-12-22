@@ -1,7 +1,9 @@
 /* MMH Social Pulse · v3.0 · 08/12/2026 (v1.0 05/12/2026)
+   v3.3 (22/12/2026, máy chủ social v1.7): NGƯỜI tiếp cận từng bài (ppl = p.rc, 1 người chỉ tính 1 lần) ở thẻ bài, khung xem bài, bảng xếp hạng, Excel;
+         LƯỢT xem (reach) giữ nguyên cho mọi so sánh, tỷ lệ tương tác, lượt xem tự nhiên. Không cộng người tiếp cận các bài thành "tổng số người".
    v3.2: Claude qua bot GitHub gói đăng ký (QUEUED, khoá bot cho Admin).
    v3.0 (người dùng rà soát): ① nút AI bật / tắt (máy chủ social v1.4 ▸ spAiSet), mặc định TẮT ⇒ không tự gọi Claude; nhận định nhanh theo quy tắc;
-         ② sửa số liệu: người xem trang = trung bình / ngày (trước cộng các ngày ⇒ tháng 11 ra ~700.000), bài = LƯỢT xem (Meta không trả lượt xem từng bài), lượt xem tự nhiên = lượt xem − hiển thị QC của bài;
+         ② sửa số liệu: người xem trang = trung bình / ngày (trước cộng các ngày ⇒ tháng 11 ra ~700.000), bài = LƯỢT xem, lượt xem tự nhiên = lượt xem − hiển thị QC của bài;
          ③ thanh lọc nổi #dock + bảng lọc openFilters (thay thanh lọc phía trên); ④ màn Phân tích (renderPerf) = dashboard định hướng bài tiếp theo;
          ⑤ tin nhắn chưa có Claude ⇒ phân loại theo từ khoá (rl ⇒ ruleAi), lịch sử tin nhắn tải lại từ 09/2024 ở máy chủ.
    v2.4: khung xem bài — tóm tắt + sản phẩm xếp dọc (trước bị ép thành cột 1 chữ / dòng trên điện thoại); đánh giá bài đổi chữ rõ nghĩa
@@ -50,6 +52,7 @@ function toast(t, ms) { var e = $("toast"); e.textContent = t; e.hidden = false;
 function initials(n) { return String(n || "?").replace(/^MANI\s+/i, "").slice(0, 2).toUpperCase(); }
 
 var IC = {
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   heart: '<path d="M12 20s-7-4.4-9.2-8.7C1.2 8 3 4.5 6.6 4.5c2 0 3.3 1.1 5.4 3.4 2.1-2.3 3.4-3.4 5.4-3.4 3.6 0 5.4 3.5 3.8 6.8C19 15.6 12 20 12 20z"/>',
   cmt: '<path d="M4 5h16v11H9l-5 4z"/>',
@@ -271,6 +274,9 @@ function RG() { return rangeOf(U.rk); }
 function since() { return RG().from; }
 function inR(day, r) { r = r || RG(); return day >= r.from && day <= r.to; }
 function reach(p) { return num(p.v) || num(p.im); }
+/* v3.3: số NGƯỜI thấy bài (không trùng, tính từ lúc đăng, gồm cả qua quảng cáo). 0 = Meta chưa có số. */
+/* Meta chỉ đếm người tiếp cận từ khoảng giữa 04/2025 ⇒ bài đăng trước 05/2025 thiếu số, không hiện */
+function ppl(p) { return String(p.d || "") < "2025-05-01" ? 0 : num(p.rc); }
 function eng(p) { return num(p.re) + num(p.co) + num(p.sh); }
 function postsIn(opt) {
   opt = opt || {}; var r = opt.r || RG();
@@ -374,7 +380,7 @@ function drawViewer() {
       return '<div class="labs">' + (L && L[3] ? '<div class="lb1">' + ic("info", 13) + "<span>Tóm tắt nội dung</span></div><p>" + esc(L[3]) + "</p>" : "") +
         (pr.length ? '<div class="lbp"><span>Sản phẩm</span>' + pr.map(function (c) { return "<i>" + esc(PNAME[c] || c) + "</i>"; }).join("") + "</div>" : "") + "</div>"; })() +
     (p.m ? '<div class="msg">' + esc(p.m) + "</div>" : "") +
-    '<div class="vgrid">' + vg(nk(r), "Lượt xem") + vg(n0(p.im), "Lượt xem") + vg(n0(p.re), "Cảm xúc") + vg(n0(p.co), "Bình luận") + vg(n0(p.sh), "Chia sẻ") + vg(n0(p.cl), "Nhấp") +
+    '<div class="vgrid">' + vg(n0(r), "Lượt xem") + (ppl(p) ? vg(n0(ppl(p)), "Người tiếp cận") : "") + vg(n0(p.re), "Cảm xúc") + vg(n0(p.co), "Bình luận") + vg(n0(p.sh), "Chia sẻ") + vg(n0(p.cl), "Nhấp") +
     (num(p.vv) ? vg(n0(p.vv), "Lượt xem video") : "") + vg(pct(eng(p), r), "Tỷ lệ tương tác") +
     (x ? vg((x >= 1 ? "×" + x.toFixed(1).replace(".", ",") : Math.round(x * 100) + "%"), "So với TB nhóm " + GN[p.g]) : "") +
     (p.cs ? vg(n0(p.cs[1]), "Bình luận chưa trả lời") : "") + "</div>" + adHTML(p, 1) +
@@ -1235,8 +1241,8 @@ function cmpHTML(p, GA) {
   return '<div class="cmp">Lượt xem ' + txt + ' <span class="bar"><i style="width:' + w + "%;background:" + GC[p.g] + '"></i></span></div>';
 }
 function statsHTML(p) {
-  return '<div class="stats">' +
-    st(reach(p), "eye", "Lượt xem") + st(p.re, "heart", "Cảm xúc") + st(p.co, "cmt", "Bình luận") + st(p.sh, "share", "Chia sẻ") + st(p.cl, "click", "Nhấp") + "</div>";
+  return '<div class="stats' + (ppl(p) ? " six" : "") + '">' +
+    st(reach(p), "eye", "Lượt xem") + (ppl(p) ? st(ppl(p), "user", "Tiếp cận") : "") + st(p.re, "heart", "Cảm xúc") + st(p.co, "cmt", "Bình luận") + st(p.sh, "share", "Chia sẻ") + st(p.cl, "click", "Nhấp") + "</div>";
 }
 function st(v, i, t) { return '<div class="st"><b>' + (v === "" || v == null ? "·" : nk(v)) + "</b><span>" + ic(i, 12) + t + "</span></div>"; }
 function postHTML(p, GA) {
@@ -1687,15 +1693,15 @@ function scatter(P, mR, mRate) {
   return '<svg class="chart sc" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Bản đồ bài đăng">' + g + dots + "</svg>";
 }
 function rankTable(P, mR) {
-  var col = { reach: reach, eng: eng, rate: rate, sp: function (p) { return p.ad ? num(p.ad.sp) : -1; }, cpr: function (p) { return p.ad && num(p.ad.re) ? -num(p.ad.sp) / num(p.ad.re) : -1e12; } };
+  var col = { reach: reach, ppl: ppl, eng: eng, rate: rate, sp: function (p) { return p.ad ? num(p.ad.sp) : -1; }, cpr: function (p) { return p.ad && num(p.ad.re) ? -num(p.ad.sp) / num(p.ad.re) : -1e12; } };
   var L = P.slice().sort(function (a, b) { return col[SUMSORT](b) - col[SUMSORT](a); });
   var max = Math.max.apply(null, P.map(reach).concat([1]));
   var th = function (k, t, cls) { return '<th class="' + (cls || "n") + (SUMSORT === k ? " on" : "") + '" data-ss="' + k + '">' + t + (SUMSORT === k ? " ↓" : "") + "</th>"; };
-  return '<div class="tscroll"><table class="tb rk"><tr><th>#</th><th>Bài</th>' + th("reach", "Lượt xem", "n w") + th("eng", "Tương tác") + th("rate", "Tỷ lệ") + th("sp", "Chi phí QC") + th("cpr", "Chi phí / người tiếp cận") + "</tr>" +
+  return '<div class="tscroll"><table class="tb rk"><tr><th>#</th><th>Bài</th>' + th("reach", "Lượt xem", "n w") + th("ppl", "Người tiếp cận") + th("eng", "Tương tác") + th("rate", "Tỷ lệ") + th("sp", "Chi phí QC") + th("cpr", "Chi phí / người tiếp cận") + "</tr>" +
     L.map(function (p, i) { var r = reach(p), x = mR ? r / mR : 0;
       return '<tr data-open="' + esc(p.id) + '"' + (i >= 15 ? ' class="more"' : "") + '><td class="rkn">' + (i + 1) + '</td><td class="pt"><div class="mini0">' + miniImg(p) + '<div><div class="t">' + esc(String(p.m || "(không có chữ)").slice(0, 80)) + '</div><div class="m">' + esc(pageName(p.pg).replace("MANI ", "")) + " · " + ddmm(p.d) + ' · <i class="dot" style="background:' + GC[p.g] + '"></i>' + GN[p.g] + (p.ad ? ' · <span class="tg ad">QC</span>' : "") + "</div></div></div></td>" +
         '<td class="n w"><div class="cbar"><i style="width:' + (r / max * 100) + '%"></i></div><b>' + nk(r) + "</b>" + (x >= 1.5 ? '<span class="up2">×' + x.toFixed(1).replace(".", ",") + "</span>" : "") + "</td>" +
-        '<td class="n">' + nk(eng(p)) + '</td><td class="n">' + pct(eng(p), r) + '</td><td class="n">' + (p.ad ? money(p.ad.sp) : "·") + '</td><td class="n">' + (p.ad && num(p.ad.re) ? money(num(p.ad.sp) / num(p.ad.re)) : "·") + "</td></tr>"; }).join("") +
+        '<td class="n">' + (ppl(p) ? nk(ppl(p)) : "·") + '</td><td class="n">' + nk(eng(p)) + '</td><td class="n">' + pct(eng(p), r) + '</td><td class="n">' + (p.ad ? money(p.ad.sp) : "·") + '</td><td class="n">' + (p.ad && num(p.ad.re) ? money(num(p.ad.sp) / num(p.ad.re)) : "·") + "</td></tr>"; }).join("") +
     "</table></div>" + (L.length > 15 ? '<button class="btn" id="rkmore">Xem thêm ' + (L.length - 15) + " bài</button>" : "") + '<p class="sm">×n = gấp n lần số lượt xem của bài điển hình trong khoảng.</p>';
 }
 function interestBlock(L) {
@@ -2226,7 +2232,7 @@ function careDel(c, id, b) {
 var HELP = [
   ["ix", "Chỉ số lan toả ×n (màn Phân tích)", "Lượt xem của bài chia cho lượt xem của bài điển hình của chính trang đó trong 12 tháng qua (bài đứng giữa khi xếp các bài từ ít đến nhiều lượt xem). ×1 = như bài bình thường của trang, ×2 = gấp đôi, ×0,5 = một nửa. Dùng chỉ số này để so công bằng giữa trang MANI Dental (nhiều người theo dõi) và MANI Ophthalmic (ít người theo dõi). Một nhóm có nhiều bài thì lấy giá trị của bài đứng giữa nhóm, nên 1 bài quá nổi bật không kéo lệch cả nhóm. Mặc định tính lượt xem tự nhiên (trừ lượt hiển thị do quảng cáo của chính bài) để so nội dung, không so tiền quảng cáo."],
   ["post", "Đánh giá bài đăng: thu hút và tương tác", "Mỗi bài được so với các bài của chính trang trong 12 tháng qua theo 2 tiêu chí. Thu hút (theo số lượt xem): xếp tất cả bài từ ít đến nhiều lượt xem rồi chia làm 4 phần bằng nhau: Rất thu hút = thuộc 1/4 số bài nhiều lượt xem nhất; Thu hút = trên mức bài điển hình; Thu hút vừa = dưới mức bài điển hình; Ít thu hút = thuộc 1/4 số bài ít lượt xem nhất. Tương tác (cảm xúc + bình luận + chia sẻ ÷ lượt xem, chỉ xét bài từ 50 lượt xem): Tương tác rất tốt · Tương tác tốt · Tương tác vừa · Ít tương tác, chia 4 phần cùng cách. Bài điển hình là bài đứng ở giữa danh sách (một nửa số bài cao hơn, một nửa thấp hơn)."],
-  ["reach", "Lượt xem, người xem trang", "Lượt xem của bài = số lần bài hiện trên màn hình người dùng (Meta không còn cho biết số người xem từng bài; 1 người xem 2 lần được tính 2). Lượt xem tự nhiên = lượt xem trừ lượt hiển thị do quảng cáo của bài. Người xem trang TB / ngày = số người thấy nội dung của trang mỗi ngày, lấy trung bình các ngày (không cộng các ngày vì 1 người được tính lại mỗi ngày)."],
+  ["reach", "Lượt xem, người tiếp cận, người xem trang", "Lượt xem của bài = số lần bài hiện trên màn hình (1 người xem 2 lần được tính 2). Người tiếp cận = số người khác nhau đã thấy bài từ lúc đăng, gồm cả người thấy qua quảng cáo (1 người chỉ tính 1 lần); bài đăng trước 05/2025 không hiện vì Meta chưa đếm đủ. Không cộng người tiếp cận của nhiều bài thành tổng số người, vì một người có thể thấy nhiều bài. Lượt xem tự nhiên = lượt xem trừ lượt hiển thị do quảng cáo của bài. Người xem trang TB / ngày = số người thấy nội dung của trang mỗi ngày, lấy trung bình các ngày (không cộng các ngày vì 1 người được tính lại mỗi ngày)."],
   ["eng", "Lượt tương tác, tỷ lệ tương tác", "Tương tác gồm cảm xúc, bình luận, chia sẻ và nhấp vào bài. Tỷ lệ tương tác = tương tác chia cho lượt xem; tỷ lệ cao cho thấy bài chạm đúng người quan tâm."],
   ["cmp", "So với kỳ trước", "Kỳ trước là khoảng thời gian liền trước, có cùng số ngày. Ví dụ đang xem 28 ngày qua thì kỳ trước là 28 ngày trước đó. Thay đổi dưới 3% được ghi là tương đương."],
   ["interest", "Số sao của khách", ""],
@@ -2297,10 +2303,10 @@ function xlsx(only) {
           r2("Người xem trang trung bình / ngày", Math.round(pvAvg(R)), Math.round(pvAvg(RP))), r2("Lượt xem nội dung trang", sumCol(R, 5), sumCol(RP, 5)), r2("Lượt tương tác", sumCol(R, 7), sumCol(RP, 7)), r2("Người theo dõi mới", sumCol(R, 3), sumCol(RP, 3)),
           r2("Số bài đăng", P.length, PP.length), r2("Lượt xem các bài (cộng)", P.reduce(function (s, p) { return s + reach(p); }, 0), PP.reduce(function (s, p) { return s + reach(p); }, 0)),
           r2("Chi phí quảng cáo (đ)", sumCol(A, 4), sumCol(AP, 4)), r2("Kết quả quảng cáo", sumCol(A, 10), sumCol(AP, 10))]), [42, 16, 30, 14]);
-        add("Bài đăng", hd("Bài đăng").concat([["Ngày đăng", "Trang", "Chủ đề", "Nhóm sản phẩm", "Hình thức", "Nội dung", "Lượt xem", "Tương tác", "Cảm xúc", "Bình luận", "Chia sẻ", "Nhấp", "Lượt xem video", "Đánh giá so với trang", "Chi phí quảng cáo (đ)", "Chiến dịch", "Link"]].concat(
+        add("Bài đăng", hd("Bài đăng").concat([["Ngày đăng", "Trang", "Chủ đề", "Nhóm sản phẩm", "Hình thức", "Nội dung", "Lượt xem", "Người tiếp cận", "Tương tác", "Cảm xúc", "Bình luận", "Chia sẻ", "Nhấp", "Lượt xem video", "Đánh giá so với trang", "Chi phí quảng cáo (đ)", "Chiến dịch", "Link"]].concat(
           P.slice().sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); }).map(function (p) { return [String(p.d).slice(0, 16), pageName(p.pg), GN[grp(p)], prods(p).map(function (c) { return PNAME[c]; }).join(", "), FM[fmt(p)] || fmt(p),
-            String(p.m || "").replace(/\s+/g, " ").slice(0, 500), reach(p), eng(p), num(p.re), num(p.co), num(p.sh), num(p.cl), num(p.vv), postVerdict(p).t, p.ad ? num(p.ad.sp) : "", p.ad ? p.ad.c || "" : "", p.u || ""]; }))),
-          [16, 16, 18, 28, 10, 60, 10, 10, 9, 9, 9, 9, 10, 16, 14, 26, 30]);
+            String(p.m || "").replace(/\s+/g, " ").slice(0, 500), reach(p), ppl(p) || "", eng(p), num(p.re), num(p.co), num(p.sh), num(p.cl), num(p.vv), postVerdict(p).t, p.ad ? num(p.ad.sp) : "", p.ad ? p.ad.c || "" : "", p.u || ""]; }))),
+          [16, 16, 18, 28, 10, 60, 10, 14, 10, 9, 9, 9, 9, 10, 16, 14, 26, 30]);
         var C0 = CU.d ? custIn(rg) : [];
         add("Theo sản phẩm", hd("Theo nhóm sản phẩm").concat([["Chuyên khoa", "Nhóm sản phẩm", "Số bài", "Lượt xem (cộng)", "Lượt xem bình quân / bài", "Tỷ lệ tương tác (%)", "Khách nhắn hỏi", "Khách 4 đến 5 sao", "Khách 3 sao", "Khách 1 đến 2 sao"]].concat(PRODS.map(function (x) {
           var S = P.filter(function (p) { return prods(p).indexOf(x[0]) >= 0; }), s = statOf(S), cs = C0.filter(function (c) { return c.ai && c.ai.p.indexOf(x[0]) >= 0; });

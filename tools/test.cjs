@@ -106,6 +106,21 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
   ok('bot: Hỏi Claude chờ ⇒ tự hỏi lại ⇒ hiện câu trả lời, lưu trên máy', pend && /ca lâm sàng hút nhất/.test(await pg.textContent('#ask')) && await pg.evaluate(() => (JSON.parse(localStorage.getItem('sp_ask_v1')) || []).some((x) => x.a)));
   global.BOTQ = 0; await pg.evaluate(() => { SP.askReset(); SP.setAI({ on: false, can: true, use: { usd: 0.4, m: '2026-12' }, cap: 5 }); });
   await pg.waitForTimeout(300);
+  { // v3.3: số người tiếp cận từng bài tách khỏi lượt xem
+    await pg.click('.tb.rk th[data-ss="ppl"]'); await pg.waitForTimeout(400);
+    const r33 = await pg.$$eval('.tb.rk tr[data-open]', (a) => a.map((x) => x.children[3].textContent)), P33 = mock.boot({}).posts;
+    ok('v3.3 xếp hạng có cột Người tiếp cận, bấm để xếp; bài chưa có số xếp cuối', /Người tiếp cận/.test(await pg.textContent('.tb.rk th.on')) && /\d/.test(r33[0]) && r33[r33.length - 1] === '·', r33.slice(0, 3) + ' … ' + r33.slice(-2));
+    await pg.click('.tb.rk th[data-ss="reach"]'); await pg.waitForTimeout(300);
+    const id = await pg.getAttribute('.tb.rk tr[data-open]', 'data-open'), p0 = P33.find((p) => p.id === id);
+    await pg.click('.tb.rk tr[data-open] >> nth=0'); await pg.waitForSelector('.viewer .vgrid');
+    const g = (await pg.textContent('.viewer .vgrid')).replace(/\./g, '');
+    ok('v3.3 khung xem bài: Lượt xem và Người tiếp cận là 2 số riêng, không lặp Lượt xem', p0 && g.includes(String(p0.v)) && (!p0.rc || g.includes(String(p0.rc))) && (g.match(/Lượt xem(?! video)/g) || []).length === 1, g.slice(0, 160));
+    await pg.screenshot({ path: OUT + '/1d-view.png' }); await pg.click('#vx'); await pg.waitForTimeout(300);
+  }
+  { // bài trước 05/2025: Meta đếm thiếu người tiếp cận ⇒ không hiện
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../app.js'), 'utf8').match(/function ppl\(p\) \{.*\}/)[0], f = new Function('num', src + '; return ppl;')(Number);
+    ok('v3.3 bài đăng trước 05/2025 không hiện Người tiếp cận', f({ d: '2025-02-19 10:00', rc: 110 }) === 0 && f({ d: '2025-05-02 10:00', rc: 1096 }) === 1096);
+  }
   ok('không còn chữ "trung vị" trên màn hình', await noTv(pg));
   await pg.screenshot({ path: OUT + '/1-sum.png', fullPage: true });
   await pg.click('#hlp'); await pg.waitForSelector('.help2');

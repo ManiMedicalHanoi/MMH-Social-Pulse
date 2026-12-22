@@ -95,6 +95,7 @@ select.sel{border:1px solid #E2D3A6;border-radius:999px;padding:7px 12px;font:in
 .vbadge{position:absolute;left:12px;bottom:12px;background:rgba(15,30,42,.72);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px}
 .noimg{padding:34px 16px;text-align:center;color:var(--mute);background:linear-gradient(160deg,#F3F6F9,#E6ECF1)}
 .stats{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line2)}
+.stats.six{grid-template-columns:repeat(6,1fr)}
 .st{padding:10px 8px;text-align:center;border-right:1px solid var(--line2)}
 .st:last-child{border-right:0}
 .st b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
@@ -209,6 +210,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
   .me>span:not(.av){display:none}.me{padding:3px}
   .groups,.two{grid-template-columns:minmax(0,1fr)}
   .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .stats.six{grid-template-columns:repeat(3,minmax(0,1fr))}.stats.six .st:nth-child(3){border-right:0}.stats.six .st:nth-child(n+4){border-top:1px solid var(--line2)}
   .st{padding:9px 2px}.st b{font-size:14px}.st span{font-size:10.5px}
   .adbox{grid-template-columns:repeat(2,1fr)}
   .post{border-radius:12px}
