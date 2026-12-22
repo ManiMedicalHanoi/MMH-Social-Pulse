@@ -275,7 +275,8 @@ function since() { return RG().from; }
 function inR(day, r) { r = r || RG(); return day >= r.from && day <= r.to; }
 function reach(p) { return num(p.v) || num(p.im); }
 /* v3.3: số NGƯỜI thấy bài (không trùng, tính từ lúc đăng, gồm cả qua quảng cáo). 0 = Meta chưa có số. */
-function ppl(p) { return num(p.rc); }
+/* Meta chỉ đếm người tiếp cận từ khoảng giữa 04/2025 ⇒ bài đăng trước 05/2025 thiếu số, không hiện */
+function ppl(p) { return String(p.d || "") < "2025-05-01" ? 0 : num(p.rc); }
 function eng(p) { return num(p.re) + num(p.co) + num(p.sh); }
 function postsIn(opt) {
   opt = opt || {}; var r = opt.r || RG();
@@ -2231,7 +2232,7 @@ function careDel(c, id, b) {
 var HELP = [
   ["ix", "Chỉ số lan toả ×n (màn Phân tích)", "Lượt xem của bài chia cho lượt xem của bài điển hình của chính trang đó trong 12 tháng qua (bài đứng giữa khi xếp các bài từ ít đến nhiều lượt xem). ×1 = như bài bình thường của trang, ×2 = gấp đôi, ×0,5 = một nửa. Dùng chỉ số này để so công bằng giữa trang MANI Dental (nhiều người theo dõi) và MANI Ophthalmic (ít người theo dõi). Một nhóm có nhiều bài thì lấy giá trị của bài đứng giữa nhóm, nên 1 bài quá nổi bật không kéo lệch cả nhóm. Mặc định tính lượt xem tự nhiên (trừ lượt hiển thị do quảng cáo của chính bài) để so nội dung, không so tiền quảng cáo."],
   ["post", "Đánh giá bài đăng: thu hút và tương tác", "Mỗi bài được so với các bài của chính trang trong 12 tháng qua theo 2 tiêu chí. Thu hút (theo số lượt xem): xếp tất cả bài từ ít đến nhiều lượt xem rồi chia làm 4 phần bằng nhau: Rất thu hút = thuộc 1/4 số bài nhiều lượt xem nhất; Thu hút = trên mức bài điển hình; Thu hút vừa = dưới mức bài điển hình; Ít thu hút = thuộc 1/4 số bài ít lượt xem nhất. Tương tác (cảm xúc + bình luận + chia sẻ ÷ lượt xem, chỉ xét bài từ 50 lượt xem): Tương tác rất tốt · Tương tác tốt · Tương tác vừa · Ít tương tác, chia 4 phần cùng cách. Bài điển hình là bài đứng ở giữa danh sách (một nửa số bài cao hơn, một nửa thấp hơn)."],
-  ["reach", "Lượt xem, người tiếp cận, người xem trang", "Lượt xem của bài = số lần bài hiện trên màn hình (1 người xem 2 lần được tính 2). Người tiếp cận = số người khác nhau đã thấy bài từ lúc đăng, gồm cả người thấy qua quảng cáo (1 người chỉ tính 1 lần). Không cộng người tiếp cận của nhiều bài thành tổng số người, vì một người có thể thấy nhiều bài. Lượt xem tự nhiên = lượt xem trừ lượt hiển thị do quảng cáo của bài. Người xem trang TB / ngày = số người thấy nội dung của trang mỗi ngày, lấy trung bình các ngày (không cộng các ngày vì 1 người được tính lại mỗi ngày)."],
+  ["reach", "Lượt xem, người tiếp cận, người xem trang", "Lượt xem của bài = số lần bài hiện trên màn hình (1 người xem 2 lần được tính 2). Người tiếp cận = số người khác nhau đã thấy bài từ lúc đăng, gồm cả người thấy qua quảng cáo (1 người chỉ tính 1 lần); bài đăng trước 05/2025 không hiện vì Meta chưa đếm đủ. Không cộng người tiếp cận của nhiều bài thành tổng số người, vì một người có thể thấy nhiều bài. Lượt xem tự nhiên = lượt xem trừ lượt hiển thị do quảng cáo của bài. Người xem trang TB / ngày = số người thấy nội dung của trang mỗi ngày, lấy trung bình các ngày (không cộng các ngày vì 1 người được tính lại mỗi ngày)."],
   ["eng", "Lượt tương tác, tỷ lệ tương tác", "Tương tác gồm cảm xúc, bình luận, chia sẻ và nhấp vào bài. Tỷ lệ tương tác = tương tác chia cho lượt xem; tỷ lệ cao cho thấy bài chạm đúng người quan tâm."],
   ["cmp", "So với kỳ trước", "Kỳ trước là khoảng thời gian liền trước, có cùng số ngày. Ví dụ đang xem 28 ngày qua thì kỳ trước là 28 ngày trước đó. Thay đổi dưới 3% được ghi là tương đương."],
   ["interest", "Số sao của khách", ""],

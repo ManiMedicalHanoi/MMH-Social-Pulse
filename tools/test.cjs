@@ -117,6 +117,10 @@ const noTv = async (pg) => !/trung vị/i.test(await pg.textContent('body'));
     ok('v3.3 khung xem bài: Lượt xem và Người tiếp cận là 2 số riêng, không lặp Lượt xem', p0 && g.includes(String(p0.v)) && (!p0.rc || g.includes(String(p0.rc))) && (g.match(/Lượt xem(?! video)/g) || []).length === 1, g.slice(0, 160));
     await pg.screenshot({ path: OUT + '/1d-view.png' }); await pg.click('#vx'); await pg.waitForTimeout(300);
   }
+  { // bài trước 05/2025: Meta đếm thiếu người tiếp cận ⇒ không hiện
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../app.js'), 'utf8').match(/function ppl\(p\) \{.*\}/)[0], f = new Function('num', src + '; return ppl;')(Number);
+    ok('v3.3 bài đăng trước 05/2025 không hiện Người tiếp cận', f({ d: '2025-02-19 10:00', rc: 110 }) === 0 && f({ d: '2025-05-02 10:00', rc: 1096 }) === 1096);
+  }
   ok('không còn chữ "trung vị" trên màn hình', await noTv(pg));
   await pg.screenshot({ path: OUT + '/1-sum.png', fullPage: true });
   await pg.click('#hlp'); await pg.waitForSelector('.help2');
