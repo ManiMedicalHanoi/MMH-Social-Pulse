@@ -46,6 +46,7 @@ function boot(q) {
   [['25-34 · female', 52000], ['25-34 · male', 41000], ['35-44 · female', 30000], ['35-44 · male', 26000], ['18-24 · female', 12000], ['45-54 · male', 8000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tuổi · Giới', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
   [['Hanoi', 61000], ['Ho Chi Minh City', 48000], ['Da Nang', 15000], ['Hai Phong', 9000], ['Can Tho', 7000]].forEach(([v, im]) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((mm) => br.push([day(d(mm * 30)).slice(0, 7), 'Tỉnh', v, im * 0.4, im * 0.6, im, im * 0.02, im * 0.02])));
   const from = q.from || day(d(89)), to = q.to || T;
+  ps.forEach((p, i) => { p.v = p.im || p.v; p.rc = i % 9 === 8 ? 0 : Math.round(p.v * 0.55); });   // máy chủ v1.7: v = lượt xem, rc = người tiếp cận
   return { ok: true, v: '0.4', at: d(0, 10), from, to, base, sync: { at: d(0, 10), kind: 'hourly', quick: d(0, 10) }, gen: GEN.v, min: day(d(470)), pages: { [DENT]: 'MANI Dental', [OPH]: 'MANI Ophthalmic' }, fol: { [DENT]: 12450, [OPH]: 6320 }, page, posts: ps, ads, br, admin: true, warn: [], lab: lab(posts) };
 }
 const GEN = { v: 'g1' };
